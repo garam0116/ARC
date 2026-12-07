@@ -1,0 +1,400 @@
+import "./style.css";
+import { content } from "./game/content";
+import {
+  buyFacility,
+  buyUpgrade,
+  clickProduce,
+  getArchiveMultiplier,
+  getAvailableUpgrades,
+  getClickValue,
+  getFacilityCost,
+  getFacilityProduction,
+  getProductionPerSecond,
+  tick,
+  type DocumentEvent,
+} from "./game/logic";
+import { clearSave, loadGame, saveGame, type KeyValueStorage } from "./game/save";
+import { createInitialState } from "./game/state";
+import type { CategoryId, DocumentDef } from "./game/types";
+import { formatDateTime, formatDuration, formatNumber, formatTime } from "./ui/format";
+
+const { config } = content;
+const unit = config.resource.unit;
+
+function $(id: string): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`화면 요소를 찾을 수 없습니다: #${id}`);
+  return element;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+// ---------- 불러오기 ----------
+
+/** 일부 브라우저 설정에서는 localStorage 접근 자체가 막혀 있습니다. 그때는 모든 저장 시도가 실패하도록 합니다. */
+function getStorage(): KeyValueStorage {
+  try {
+    return window.localStorage;
+  } catch {
+    const blocked = (): never => {
+      throw new Error("storage blocked");
+    };
+    return { getItem: blocked, setItem: blocked, removeItem: blocked };
+  }
+}
+
+const storage = getStorage();
+const loadResult = loadGame(storage, content, Date.now());
+let state = loadResult.state;
+/** 저장 데이터를 안전하게 백업하지 못했다면 기존 데이터를 덮어쓰지 않도록 저장을 멈춥니다. */
+let savingEnabled = loadResult.status !== "unsafe";
+
+// ---------- 피드 ----------
+
+const feed = $("feed");
+
+function pushFeed(item: HTMLLIElement): void {
+  feed.prepend(item);
+  while (feed.children.length > config.feedLimit) feed.lastElementChild?.remove();
+}
+
+function pushSystemMessage(message: string, tone: "normal" | "warn" = "normal"): void {
+  const item = el("li", `feed-item system ${tone === "warn" ? "warn" : ""}`);
+  item.append(el("span", "feed-time", formatTime(Date.now())), el("span", "", message));
+  pushFeed(item);
+}
+
+function rarityLabel(doc: DocumentDef): string {
+  return config.rarities[doc.rarity].label;
+}
+
+function categoryLabel(category: CategoryId): string {
+  return config.categories[category];
+}
+
+function pushDocument(event: DocumentEvent): void {
+  const { document: doc, isNew } = event;
+  const item = el("li", `feed-item doc rarity-${doc.rarity}${isNew ? " is-new" : ""}`);
+  const head = el("div", "feed-head");
+  head.append(el("span", "feed-time", formatTime(Date.now())));
+  head.append(el("span", "tag", categoryLabel(doc.category)));
+  head.append(el("span", `tag rarity rarity-${doc.rarity}`, rarityLabel(doc)));
+  if (isNew) head.append(el("span", "tag new", "신규 편철"));
+  head.append(el("strong", "", doc.title));
+  item.append(head, el("p", "feed-text", doc.text));
+  if (isNew) {
+    const bonus = Math.round(config.archiveBonusPerDocument * 100);
+    item.append(el("p", "feed-note", `문서고 등재 — 전체 생산량 +${bonus}%`));
+  }
+  item.addEventListener("click", () => {
+    selectedDocumentId = doc.id;
+    showTab("archive");
+    renderArchive();
+  });
+  pushFeed(item);
+}
+
+function handleDocument(event: DocumentEvent | null): void {
+  if (!event) return;
+  pushDocument(event);
+  if (event.isNew) archiveDirty = true;
+}
+
+// ---------- 탭 ----------
+
+const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+const tabPanels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]"));
+
+function showTab(name: string): void {
+  for (const button of tabButtons) {
+    button.setAttribute("aria-selected", String(button.dataset.tab === name));
+  }
+  for (const panel of tabPanels) panel.hidden = panel.dataset.panel !== name;
+}
+
+for (const button of tabButtons) {
+  button.addEventListener("click", () => showTab(button.dataset.tab ?? "facilities"));
+}
+
+// ---------- 메인 작업 영역 ----------
+
+for (const node of document.querySelectorAll("[data-resource-name]")) {
+  node.textContent = config.resource.name;
+}
+
+$("write-button").addEventListener("click", () => {
+  handleDocument(clickProduce(state, content, Date.now(), Math.random));
+  render();
+});
+
+function renderWorkArea(): void {
+  $("resource-amount").textContent = `${formatNumber(state.resource)}${unit}`;
+  $("production-rate").textContent =
+    `초당 ${formatNumber(getProductionPerSecond(state, content), true)}${unit}`;
+  $("click-value").textContent = `(+${formatNumber(getClickValue(state, content), true)}${unit})`;
+  const progress = Math.min(state.documentProgress / config.documentThreshold, 1);
+  $("doc-progress-bar").style.width = `${progress * 100}%`;
+  const remaining = Math.max(config.documentThreshold - state.documentProgress, 0);
+  $("doc-progress-text").textContent =
+    remaining > 0 ? `${formatNumber(remaining, true)}${unit}` : "처리 대기 중";
+}
+
+// ---------- 시설 ----------
+
+const facilityRows = new Map<
+  string,
+  { owned: HTMLElement; production: HTMLElement; button: HTMLButtonElement }
+>();
+
+for (const facility of content.facilities) {
+  const row = el("li", "item");
+  const info = el("div", "item-info");
+  const title = el("div", "item-title");
+  const owned = el("span", "owned");
+  title.append(el("strong", "", facility.name), owned);
+  const production = el("div", "small muted");
+  info.append(title, el("div", "small", facility.description), production);
+  const button = el("button", "buy");
+  button.type = "button";
+  button.addEventListener("click", () => {
+    if (buyFacility(state, content, facility.id)) render();
+  });
+  row.append(info, button);
+  $("facility-list").append(row);
+  facilityRows.set(facility.id, { owned, production, button });
+}
+
+function renderFacilities(): void {
+  for (const facility of content.facilities) {
+    const row = facilityRows.get(facility.id);
+    if (!row) continue;
+    const owned = state.facilities[facility.id] ?? 0;
+    const cost = getFacilityCost(facility, owned);
+    const total = getFacilityProduction(state, content, facility);
+    row.owned.textContent = `보유 ${owned}`;
+    row.production.textContent = `1개당 기본 초당 ${formatNumber(facility.baseProduction, true)}${unit} · 현재 합계 초당 ${formatNumber(total, true)}${unit}`;
+    row.button.textContent = `설치 ${formatNumber(cost)}${unit}`;
+    row.button.disabled = state.resource < cost;
+  }
+}
+
+// ---------- 개선 ----------
+
+let renderedUpgradeKey = "";
+const upgradeButtons = new Map<string, HTMLButtonElement>();
+
+function renderUpgrades(): void {
+  const available = getAvailableUpgrades(state, content);
+  const key = available.map((u) => u.id).join(",") + "|" + state.upgrades.join(",");
+  if (key !== renderedUpgradeKey) {
+    renderedUpgradeKey = key;
+    const list = $("upgrade-list");
+    list.replaceChildren();
+    upgradeButtons.clear();
+    for (const upgrade of available) {
+      const row = el("li", "item");
+      const info = el("div", "item-info");
+      info.append(el("strong", "", upgrade.name), el("div", "small", upgrade.description));
+      const button = el("button", "buy", `승인 ${formatNumber(upgrade.cost)}${unit}`);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        if (buyUpgrade(state, content, upgrade.id)) {
+          pushSystemMessage(`개선안 시행: ${upgrade.name}`);
+          render();
+        }
+      });
+      row.append(info, button);
+      list.append(row);
+      upgradeButtons.set(upgrade.id, button);
+    }
+    $("upgrade-empty").hidden = available.length > 0;
+    const owned = $("upgrade-owned");
+    owned.replaceChildren();
+    for (const upgrade of content.upgrades.filter((u) => state.upgrades.includes(u.id))) {
+      owned.append(el("li", "", `${upgrade.name} — ${upgrade.description}`));
+    }
+    if (state.upgrades.length === 0) owned.append(el("li", "muted", "없음"));
+  }
+  for (const upgrade of available) {
+    const button = upgradeButtons.get(upgrade.id);
+    if (button) button.disabled = state.resource < upgrade.cost;
+  }
+}
+
+// ---------- 문서고 ----------
+
+let archiveDirty = true;
+let selectedDocumentId: string | null = null;
+const archiveFilter = $("archive-filter") as HTMLSelectElement;
+
+archiveFilter.append(new Option("전체", "all"));
+for (const [id, label] of Object.entries(config.categories)) {
+  archiveFilter.append(new Option(label, id));
+}
+archiveFilter.addEventListener("change", () => {
+  archiveDirty = true;
+  renderArchive();
+});
+
+function renderArchive(): void {
+  const filter = archiveFilter.value;
+  const inCategory = content.documents.filter((d) => filter === "all" || d.category === filter);
+  const found = inCategory.filter((d) => state.discovered[d.id]);
+  $("archive-summary").textContent =
+    `발견 ${found.length} / ${inCategory.length}종 · 미발견 ${inCategory.length - found.length}종`;
+
+  const list = $("archive-list");
+  list.replaceChildren();
+  for (const doc of found) {
+    const item = el("li", `archive-item rarity-${doc.rarity}`);
+    if (doc.id === selectedDocumentId) item.classList.add("selected");
+    const button = el("button", "", doc.title);
+    button.type = "button";
+    button.append(el("span", "small muted", ` · ${rarityLabel(doc)}`));
+    button.addEventListener("click", () => {
+      selectedDocumentId = doc.id;
+      renderArchive();
+    });
+    item.append(button);
+    list.append(item);
+  }
+  if (found.length === 0) list.append(el("li", "muted small", "아직 편철된 문서가 없습니다."));
+
+  const detail = $("archive-detail");
+  const selected = content.documents.find((d) => d.id === selectedDocumentId);
+  const record = selected ? state.discovered[selected.id] : undefined;
+  if (selected && record) {
+    const meta = el("dl", "doc-meta small");
+    const rows: [string, string][] = [
+      ["문서 번호", selected.id],
+      ["분류", categoryLabel(selected.category)],
+      ["희귀도", rarityLabel(selected)],
+      ["최초 편철", formatDateTime(record.firstSeenAt)],
+      ["최근 편철", formatDateTime(record.lastSeenAt)],
+      ["편철 횟수", `${record.count}회`],
+    ];
+    for (const [label, value] of rows) meta.append(el("dt", "", label), el("dd", "", value));
+    detail.replaceChildren(el("h3", "", selected.title), el("p", "doc-body", selected.text), meta);
+  } else {
+    detail.replaceChildren(el("p", "muted", "목록에서 문서를 선택하십시오."));
+  }
+  archiveDirty = false;
+}
+
+// ---------- 통계 ----------
+
+function renderStats(): void {
+  const discoveredCount = Object.keys(state.discovered).length;
+  const rows: [string, string][] = [
+    [`보유 ${config.resource.name}`, `${formatNumber(state.resource)}${unit}`],
+    [`누적 생산 ${config.resource.name}`, `${formatNumber(state.totalProduced)}${unit}`],
+    ["초당 생산량", `${formatNumber(getProductionPerSecond(state, content), true)}${unit}`],
+    ["직접 작성 횟수", `${formatNumber(state.clicks)}회`],
+    ["플레이 시간", formatDuration(state.playTimeSeconds)],
+    ["편철된 문서", `${formatNumber(state.documentsIssued)}부`],
+    ["발견한 문서 종류", `${discoveredCount} / ${content.documents.length}종`],
+    ["문서고 보너스", `+${Math.round((getArchiveMultiplier(state, content) - 1) * 100)}%`],
+  ];
+  for (const facility of content.facilities) {
+    rows.push([`${facility.name} 보유`, `${state.facilities[facility.id] ?? 0}개`]);
+  }
+  const stats = $("stats");
+  stats.replaceChildren();
+  for (const [label, value] of rows) stats.append(el("dt", "", label), el("dd", "", value));
+}
+
+// ---------- 저장 ----------
+
+function save(reason: "auto" | "manual" | "exit"): void {
+  if (!savingEnabled) {
+    if (reason === "manual") {
+      pushSystemMessage("저장이 중지된 상태입니다. 상단 경고를 확인하십시오.", "warn");
+    }
+    return;
+  }
+  const now = Date.now();
+  if (saveGame(storage, state, now)) {
+    $("last-saved").textContent = formatDateTime(now);
+    if (reason === "manual") pushSystemMessage("업무 기록이 저장되었습니다.");
+  } else if (reason !== "exit") {
+    pushSystemMessage("저장에 실패했습니다. 브라우저 저장 공간을 확인하십시오.", "warn");
+  }
+}
+
+$("autosave-seconds").textContent = String(Math.round(config.autosaveIntervalMs / 1000));
+$("save-button").addEventListener("click", () => save("manual"));
+$("reset-button").addEventListener("click", () => {
+  if (!savingEnabled) {
+    pushSystemMessage("저장이 중지된 상태에서는 초기화할 수 없습니다. 기존 데이터를 보호합니다.", "warn");
+    return;
+  }
+  const confirmed = window.confirm(
+    "모든 진행 상황과 문서고 기록을 지우고 처음부터 시작합니다. 되돌릴 수 없습니다. 계속하시겠습니까?",
+  );
+  if (!confirmed) return;
+  if (!clearSave(storage)) {
+    pushSystemMessage("저장 데이터를 지우지 못했습니다.", "warn");
+    return;
+  }
+  state = createInitialState(content, Date.now());
+  selectedDocumentId = null;
+  archiveDirty = true;
+  renderedUpgradeKey = "";
+  $("last-saved").textContent = "없음";
+  feed.replaceChildren();
+  pushSystemMessage("진행 상황이 초기화되었습니다. 새 담당관으로 배정되었습니다.");
+  save("auto");
+  render();
+});
+
+window.addEventListener("pagehide", () => save("exit"));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") save("exit");
+});
+
+// ---------- 시작 ----------
+
+function render(): void {
+  renderWorkArea();
+  renderFacilities();
+  renderUpgrades();
+  renderStats();
+  if (archiveDirty) renderArchive();
+}
+
+const warning = $("warning");
+if (loadResult.status === "loaded") {
+  pushSystemMessage("ARC 업무 단말에 다시 접속했습니다. 이전 업무 기록을 불러왔습니다.");
+} else if (loadResult.status === "new") {
+  pushSystemMessage("ARC 업무 단말에 접속했습니다. [기록 작성] 버튼으로 업무를 시작하십시오.");
+} else if (loadResult.status === "recovered") {
+  warning.hidden = false;
+  warning.textContent = `저장 데이터를 읽지 못해 새로 시작합니다. 사유: ${loadResult.reason} 기존 데이터는 브라우저 저장소의 "${loadResult.backupKey}" 항목에 보관했습니다.`;
+  pushSystemMessage("저장 데이터를 읽지 못해 새 업무 기록으로 시작합니다.", "warn");
+} else {
+  warning.hidden = false;
+  warning.textContent = `저장 데이터를 안전하게 다룰 수 없어 이번 접속에서는 저장하지 않습니다. 사유: ${loadResult.reason} 기존 데이터는 덮어쓰지 않았습니다.`;
+  pushSystemMessage("저장 기능이 중지되었습니다.", "warn");
+}
+
+let lastTickAt = Date.now();
+setInterval(() => {
+  const now = Date.now();
+  const seconds = (now - lastTickAt) / 1000;
+  lastTickAt = now;
+  handleDocument(tick(state, content, seconds, now, Math.random));
+  render();
+}, config.tickIntervalMs);
+
+setInterval(() => save("auto"), config.autosaveIntervalMs);
+
+render();

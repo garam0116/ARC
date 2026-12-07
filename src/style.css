@@ -1,0 +1,397 @@
+:root {
+  --bg: #121417;
+  --panel: #1a1d21;
+  --line: #2c3138;
+  --text: #d9dcd6;
+  --muted: #8a9099;
+  --accent: #c9b77a;
+  --warn: #d0806a;
+  --uncommon: #8fb3a0;
+  --rare: #8ea7d6;
+  --special: #c79ad8;
+  --anomalous: #d07a7a;
+  color-scheme: dark;
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+}
+
+h2 {
+  font-size: 0.95rem;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+button,
+select {
+  font: inherit;
+  color: var(--text);
+  background: #23272d;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.top p {
+  margin: 0;
+}
+
+.slogan {
+  font-size: 0.85rem;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+.warning {
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 16px;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.resource-amount {
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.write-button {
+  width: 100%;
+  margin: 16px 0 12px;
+  padding: 14px;
+  font-size: 1.05rem;
+  border-color: var(--accent);
+}
+
+.write-button:active {
+  transform: translateY(1px);
+}
+
+.progress {
+  height: 6px;
+  background: #23272d;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feed-item {
+  border-left: 2px solid var(--line);
+  padding: 4px 8px;
+  font-size: 0.88rem;
+}
+
+.feed-item.doc {
+  cursor: pointer;
+}
+
+.feed-item.system {
+  color: var(--muted);
+  display: flex;
+  gap: 8px;
+}
+
+.feed-item.warn {
+  color: var(--warn);
+  border-left-color: var(--warn);
+}
+
+.feed-item.is-new {
+  border-left-color: var(--accent);
+}
+
+.feed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.feed-time {
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.feed-text {
+  margin: 2px 0 0;
+}
+
+.feed-note {
+  margin: 2px 0 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.tag {
+  font-size: 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+.tag.new {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.rarity-uncommon .tag.rarity,
+.archive-item.rarity-uncommon button {
+  color: var(--uncommon);
+}
+
+.rarity-rare .tag.rarity,
+.archive-item.rarity-rare button {
+  color: var(--rare);
+}
+
+.rarity-special .tag.rarity,
+.archive-item.rarity-special button {
+  color: var(--special);
+}
+
+.rarity-anomalous .tag.rarity,
+.archive-item.rarity-anomalous button {
+  color: var(--anomalous);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.tabs button[aria-selected="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.item-info {
+  min-width: 0;
+}
+
+.item-title {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.owned {
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
+.buy {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.owned-list {
+  padding-left: 18px;
+}
+
+.archive-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.archive {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 12px;
+}
+
+@media (max-width: 500px) {
+  .archive {
+    grid-template-columns: 1fr;
+  }
+}
+
+.archive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.archive-item button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 4px 6px;
+}
+
+.archive-item.selected button {
+  border-color: var(--accent);
+}
+
+.archive-detail {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12px;
+  min-height: 160px;
+}
+
+.doc-body {
+  white-space: pre-wrap;
+}
+
+.doc-meta,
+.stats {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.doc-meta dt,
+.stats dt {
+  color: var(--muted);
+}
+
+.doc-meta dd,
+.stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.danger {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.panel h3 {
+  margin-top: 16px;
+}

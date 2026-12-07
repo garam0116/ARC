@@ -1,0 +1,26 @@
+[
+  {
+    "id": "handwriting_desk",
+    "name": "수기 기록대",
+    "description": "직원이 표준 서식에 기록을 직접 옮겨 적습니다.",
+    "baseCost": 10,
+    "costMultiplier": 1.15,
+    "baseProduction": 0.5
+  },
+  {
+    "id": "typing_room",
+    "name": "타자실",
+    "description": "타자수들이 정해진 서식에 맞춰 기록을 일정하게 생산합니다.",
+    "baseCost": 120,
+    "costMultiplier": 1.15,
+    "baseProduction": 4
+  },
+  {
+    "id": "printing_department",
+    "name": "인쇄 부서",
+    "description": "보고서와 공문을 대량으로 복제해 기록 수를 늘립니다.",
+    "baseCost": 1500,
+    "costMultiplier": 1.15,
+    "baseProduction": 30
+  }
+]

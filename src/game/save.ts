@@ -1,0 +1,139 @@
+import { createInitialState } from "./state";
+import type { DiscoveryRecord, GameContent, GameState } from "./types";
+
+export const SAVE_KEY = "arc-prototype-save";
+/** 저장 형식이 바뀌면 숫자를 올리고 parseSave에 변환 규칙을 추가합니다. */
+export const SAVE_VERSION = 1;
+
+/** localStorage와 같은 모양의 저장소. 테스트에서는 가짜 저장소를 넣습니다. */
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export type ParseResult = { ok: true; state: GameState } | { ok: false; reason: string };
+
+export type LoadResult =
+  | { status: "new"; state: GameState }
+  | { status: "loaded"; state: GameState }
+  /** 저장 데이터를 읽지 못해 원본을 백업 키에 복사한 뒤 새로 시작함 */
+  | { status: "recovered"; state: GameState; reason: string; backupKey: string }
+  /** 저장 데이터를 읽지도, 백업하지도 못함. 덮어쓰지 않도록 자동 저장을 꺼야 함 */
+  | { status: "unsafe"; state: GameState; reason: string };
+
+export function serializeState(state: GameState, now: number): string {
+  return JSON.stringify({ version: SAVE_VERSION, savedAt: now, state });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function nonNegative(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+/** 저장 문자열을 검사해 게임 상태로 바꿉니다. 모르는 항목은 버리고 빠진 항목은 기본값을 씁니다. */
+export function parseSave(raw: string, content: GameContent, now: number): ParseResult {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { ok: false, reason: "저장 데이터 형식이 올바르지 않습니다." };
+  }
+  if (!isRecord(data) || !isRecord(data.state)) {
+    return { ok: false, reason: "저장 데이터 구조를 알 수 없습니다." };
+  }
+  if (typeof data.version !== "number" || data.version > SAVE_VERSION || data.version < 1) {
+    return { ok: false, reason: `지원하지 않는 저장 버전입니다: ${String(data.version)}` };
+  }
+
+  const saved = data.state;
+  const state = createInitialState(content, now);
+  state.resource = nonNegative(saved.resource, 0);
+  state.totalProduced = Math.max(nonNegative(saved.totalProduced, 0), state.resource);
+  state.clicks = Math.floor(nonNegative(saved.clicks, 0));
+  state.playTimeSeconds = nonNegative(saved.playTimeSeconds, 0);
+  state.documentsIssued = Math.floor(nonNegative(saved.documentsIssued, 0));
+  state.documentProgress = Math.min(
+    nonNegative(saved.documentProgress, 0),
+    content.config.documentThreshold,
+  );
+  state.lastDocumentAt = Math.min(nonNegative(saved.lastDocumentAt, 0), now);
+  state.createdAt = nonNegative(saved.createdAt, now);
+
+  if (isRecord(saved.facilities)) {
+    for (const facility of content.facilities) {
+      state.facilities[facility.id] = Math.floor(nonNegative(saved.facilities[facility.id], 0));
+    }
+  }
+
+  if (Array.isArray(saved.upgrades)) {
+    const known = new Set(content.upgrades.map((u) => u.id));
+    state.upgrades = [...new Set(saved.upgrades)].filter(
+      (id): id is string => typeof id === "string" && known.has(id),
+    );
+  }
+
+  if (isRecord(saved.discovered)) {
+    const known = new Set(content.documents.map((d) => d.id));
+    for (const [id, record] of Object.entries(saved.discovered)) {
+      if (!known.has(id) || !isRecord(record)) continue;
+      const count = Math.floor(nonNegative(record.count, 0));
+      if (count < 1) continue;
+      const firstSeenAt = nonNegative(record.firstSeenAt, now);
+      const entry: DiscoveryRecord = {
+        firstSeenAt,
+        lastSeenAt: Math.max(nonNegative(record.lastSeenAt, firstSeenAt), firstSeenAt),
+        count,
+      };
+      state.discovered[id] = entry;
+    }
+  }
+
+  return { ok: true, state };
+}
+
+export function loadGame(storage: KeyValueStorage, content: GameContent, now: number): LoadResult {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(SAVE_KEY);
+  } catch {
+    return {
+      status: "unsafe",
+      state: createInitialState(content, now),
+      reason: "브라우저 저장소에 접근할 수 없습니다.",
+    };
+  }
+  if (raw === null) return { status: "new", state: createInitialState(content, now) };
+
+  const parsed = parseSave(raw, content, now);
+  if (parsed.ok) return { status: "loaded", state: parsed.state };
+
+  const backupKey = `${SAVE_KEY}-backup-${now}`;
+  try {
+    storage.setItem(backupKey, raw);
+  } catch {
+    return { status: "unsafe", state: createInitialState(content, now), reason: parsed.reason };
+  }
+  return { status: "recovered", state: createInitialState(content, now), reason: parsed.reason, backupKey };
+}
+
+export function saveGame(storage: KeyValueStorage, state: GameState, now: number): boolean {
+  try {
+    storage.setItem(SAVE_KEY, serializeState(state, now));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearSave(storage: KeyValueStorage): boolean {
+  try {
+    storage.removeItem(SAVE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}

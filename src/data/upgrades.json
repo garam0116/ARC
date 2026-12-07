@@ -1,0 +1,50 @@
+[
+  {
+    "id": "standard_form_revision",
+    "name": "표준 서식 개정",
+    "description": "직접 작성하는 기록이 2배가 됩니다.",
+    "cost": 50,
+    "effect": { "type": "clickMultiplier", "value": 2 },
+    "requires": { "totalProduced": 25 }
+  },
+  {
+    "id": "pen_distribution",
+    "name": "필기구 일괄 지급",
+    "description": "수기 기록대의 생산량이 2배가 됩니다.",
+    "cost": 300,
+    "effect": { "type": "facilityMultiplier", "facilityId": "handwriting_desk", "value": 2 },
+    "requires": { "facilities": { "handwriting_desk": 5 } }
+  },
+  {
+    "id": "typing_procedure",
+    "name": "타자 절차 개선",
+    "description": "타자실의 생산량이 2배가 됩니다.",
+    "cost": 1500,
+    "effect": { "type": "facilityMultiplier", "facilityId": "typing_room", "value": 2 },
+    "requires": { "facilities": { "typing_room": 5 } }
+  },
+  {
+    "id": "double_approval_waiver",
+    "name": "이중 결재 생략",
+    "description": "직접 작성하는 기록이 다시 2배가 됩니다.",
+    "cost": 2000,
+    "effect": { "type": "clickMultiplier", "value": 2 },
+    "requires": { "clicks": 200 }
+  },
+  {
+    "id": "work_log_mandate",
+    "name": "업무 일지 의무화",
+    "description": "모든 시설의 자동 생산량이 1.5배가 됩니다.",
+    "cost": 5000,
+    "effect": { "type": "autoMultiplier", "value": 1.5 },
+    "requires": { "totalProduced": 3000 }
+  },
+  {
+    "id": "print_inspection_automation",
+    "name": "문서 검수 자동화",
+    "description": "인쇄 부서의 생산량이 2배가 됩니다.",
+    "cost": 20000,
+    "effect": { "type": "facilityMultiplier", "facilityId": "printing_department", "value": 2 },
+    "requires": { "facilities": { "printing_department": 5 } }
+  }
+]

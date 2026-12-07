@@ -1,0 +1,31 @@
+{
+  "resource": {
+    "name": "기록",
+    "unit": "건"
+  },
+  "clickBaseValue": 1,
+  "documentThreshold": 10,
+  "documentCooldownMs": 1500,
+  "archiveBonusPerDocument": 0.01,
+  "autosaveIntervalMs": 10000,
+  "tickIntervalMs": 100,
+  "maxTickSeconds": 3600,
+  "feedLimit": 40,
+  "rarities": {
+    "common": { "label": "일반", "weight": 100 },
+    "uncommon": { "label": "비일반", "weight": 35 },
+    "rare": { "label": "희귀", "weight": 8 },
+    "special": { "label": "특수", "weight": 3 },
+    "anomalous": { "label": "이상", "weight": 0.5 }
+  },
+  "categories": {
+    "administrative": "일반 행정",
+    "observation": "사회 관찰",
+    "statistics": "정보·통계",
+    "correction": "검열·정정",
+    "security": "보안·기밀",
+    "special": "특수 현상",
+    "system": "시스템 로그",
+    "anomalous": "이상 기록"
+  }
+}

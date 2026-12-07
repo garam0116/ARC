@@ -1,0 +1,237 @@
+[
+  {
+    "id": "admin_001",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "정기 업무 안내",
+    "text": "금일 업무는 예정된 절차에 따라 진행됩니다. 처리 대기 중인 기록은 접수 순서대로 편철하십시오."
+  },
+  {
+    "id": "admin_002",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "서식 사용 공지",
+    "text": "모든 접수 기록은 표준 서식 제3판으로 작성합니다. 제2판 서식으로 작성된 기록은 반려 후 재작성합니다."
+  },
+  {
+    "id": "admin_003",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "점심시간 조정 안내",
+    "text": "제2열람실 공사로 인해 이번 주 점심시간은 12시 30분부터 13시 20분까지로 조정됩니다. 공사 소음은 기록 대상이 아닙니다."
+  },
+  {
+    "id": "admin_004",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "회의록 — 주간 업무 조정 회의",
+    "text": "참석: 과장 외 6명. 안건: 편철 끈 재고 부족. 결정: 다음 분기 예산으로 보충. 이견 없음. 회의 종료."
+  },
+  {
+    "id": "admin_005",
+    "category": "administrative",
+    "rarity": "uncommon",
+    "title": "휴가 신청 절차 변경",
+    "text": "휴가 신청서는 사용 예정일 14일 전까지 제출합니다. 휴가 기간 중 처리되지 않은 기록은 복귀 후 처리한 것으로 소급 기재합니다."
+  },
+  {
+    "id": "admin_006",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "복도 게시판 정리",
+    "text": "기한이 지난 게시물은 매주 금요일에 철거합니다. 철거된 게시물은 폐기하지 않고 보존 상자 B로 이관합니다."
+  },
+  {
+    "id": "admin_007",
+    "category": "administrative",
+    "rarity": "uncommon",
+    "title": "신규 직원 안내",
+    "text": "신규 직원은 첫 주 동안 기록 작성 실습을 이수합니다. 실습 중 작성된 기록도 정식 기록과 동일하게 영구 보존됩니다."
+  },
+  {
+    "id": "obs_001",
+    "category": "observation",
+    "rarity": "common",
+    "title": "시민 행동 관찰 — 제3정류장",
+    "text": "오전 8시 14분, 제3정류장 대기 인원 23명. 우산을 지참한 인원 4명. 특이사항 없음."
+  },
+  {
+    "id": "obs_002",
+    "category": "observation",
+    "rarity": "common",
+    "title": "환경 관찰 — 청사 앞 화단",
+    "text": "화단의 국화 18포기 중 2포기가 시듦. 관리 부서에 통보함. 통보한 사실을 기록함."
+  },
+  {
+    "id": "obs_003",
+    "category": "observation",
+    "rarity": "common",
+    "title": "관찰 기록 — 열람실 이용자",
+    "text": "열람실 이용자 1명이 같은 문서를 40분간 열람함. 열람 목적란은 비어 있었음. 퇴실 시각은 정상 기록됨."
+  },
+  {
+    "id": "obs_004",
+    "category": "observation",
+    "rarity": "uncommon",
+    "title": "관찰 기록 — 제5구역 상점가",
+    "text": "제5구역 상점가의 간판 3개가 교체됨. 교체 전 문구는 별도 보관 목록에 등재함."
+  },
+  {
+    "id": "obs_005",
+    "category": "observation",
+    "rarity": "rare",
+    "title": "관찰 기록 — 야간 조명",
+    "text": "야간 근무 중 지하 서고 조명이 3회 깜박임. 전력 기록상 이상 없음. 깜박임 횟수는 근무자 3명의 진술과 일치함.",
+    "requires": { "totalProduced": 500 }
+  },
+  {
+    "id": "stat_001",
+    "category": "statistics",
+    "rarity": "common",
+    "title": "일일 처리 현황",
+    "text": "금일 접수 기록 1,204건, 편철 완료 1,198건, 보류 6건. 보류 사유는 모두 서식 누락입니다."
+  },
+  {
+    "id": "stat_002",
+    "category": "statistics",
+    "rarity": "common",
+    "title": "월간 보존 용량 보고",
+    "text": "보존 서고의 가용 용량이 전월 대비 12.4% 감소했습니다. 현재 추세가 유지될 경우 증축 검토 시점은 다음 회계연도입니다."
+  },
+  {
+    "id": "stat_003",
+    "category": "statistics",
+    "rarity": "uncommon",
+    "title": "기록 정확도 조사 결과",
+    "text": "표본 500건 중 497건이 원본과 일치했습니다. 불일치 3건은 원본 쪽을 정정하였습니다."
+  },
+  {
+    "id": "stat_004",
+    "category": "statistics",
+    "rarity": "common",
+    "title": "용지 소비량 보고",
+    "text": "이번 달 용지 소비량은 전월 대비 3.1% 증가했습니다. 증가분의 대부분은 용지 소비량 보고서 출력에 사용되었습니다."
+  },
+  {
+    "id": "corr_001",
+    "category": "correction",
+    "rarity": "common",
+    "title": "정정 공고 제112호",
+    "text": "지난달 배포된 안내문의 '임시 폐쇄'를 '정상 운영'으로 정정합니다. 기존 안내문은 회수 후 정정본과 함께 보관합니다."
+  },
+  {
+    "id": "corr_002",
+    "category": "correction",
+    "rarity": "uncommon",
+    "title": "배포 중지 통보",
+    "text": "주간 소식지 제48호의 배포를 중지합니다. 사유는 기재하지 않습니다. 이미 수령한 직원은 반납 대장에 서명하십시오."
+  },
+  {
+    "id": "corr_003",
+    "category": "correction",
+    "rarity": "rare",
+    "title": "수정 이력 — 직원 명부",
+    "text": "직원 명부 제4쪽 7행이 삭제되었습니다. 삭제 승인자: ■■■. 해당 행이 존재했다는 기록은 유지합니다.",
+    "requires": { "totalProduced": 1000 }
+  },
+  {
+    "id": "sec_001",
+    "category": "security",
+    "rarity": "common",
+    "title": "출입 권한 갱신 안내",
+    "text": "출입증은 매 분기 갱신합니다. 갱신하지 않은 출입증으로는 지하 2층 이하에 출입할 수 없습니다."
+  },
+  {
+    "id": "sec_002",
+    "category": "security",
+    "rarity": "uncommon",
+    "title": "내부 감사 일정",
+    "text": "다음 주 화요일에 내부 감사가 진행됩니다. 감사 대상 기록 목록은 감사 당일에 공개됩니다."
+  },
+  {
+    "id": "sec_003",
+    "category": "security",
+    "rarity": "rare",
+    "title": "열람 제한 문서 취급 지침",
+    "text": "등급 표시가 없는 문서는 최고 등급 문서로 간주합니다. 열람자는 열람 사실을 스스로 기록해야 합니다.",
+    "requires": { "facilities": { "typing_room": 1 } }
+  },
+  {
+    "id": "sec_004",
+    "category": "security",
+    "rarity": "special",
+    "title": "인가 등급 확인 결과",
+    "text": "귀하의 인가 등급을 확인하는 과정에서 약칭 'ARC'의 정식 명칭이 두 가지로 조회되었습니다. 이는 정상입니다. 추가 문의는 하지 마십시오.",
+    "requires": { "totalProduced": 5000 }
+  },
+  {
+    "id": "sys_001",
+    "category": "system",
+    "rarity": "common",
+    "title": "자동 편철기 상태",
+    "text": "자동 편철기 3호기 정상 가동. 처리 대기열 0. 다음 정기 점검까지 14일."
+  },
+  {
+    "id": "sys_002",
+    "category": "system",
+    "rarity": "common",
+    "title": "타자실 장비 점검 로그",
+    "text": "타자기 12대 점검 완료. 리본 교체 4대. 활자 'ㅎ' 마모 1대, 교체 요청 접수.",
+    "requires": { "facilities": { "typing_room": 1 } }
+  },
+  {
+    "id": "sys_003",
+    "category": "system",
+    "rarity": "uncommon",
+    "title": "인쇄 부서 처리 로그",
+    "text": "인쇄 작업 2,000부 완료. 오탈자 검출 0건. 검출 장치 점검 이력 없음.",
+    "requires": { "facilities": { "printing_department": 1 } }
+  },
+  {
+    "id": "sys_004",
+    "category": "system",
+    "rarity": "uncommon",
+    "title": "야간 백업 완료",
+    "text": "야간 백업이 정상 완료되었습니다. 원본 수: 3. 복사본 수: 3. 대조 결과 차이 없음."
+  },
+  {
+    "id": "spc_001",
+    "category": "special",
+    "rarity": "special",
+    "title": "특수 현상 관찰 보고 — 제7서가",
+    "text": "제7서가 하단의 보존 상자는 매일 아침 같은 무게로 측정됩니다. 상자에 문서를 추가하거나 꺼내도 측정값은 변하지 않습니다. 관찰을 계속합니다.",
+    "requires": { "totalProduced": 2000 }
+  },
+  {
+    "id": "spc_002",
+    "category": "special",
+    "rarity": "special",
+    "title": "특수 현상 관찰 보고 — 빈 열람 신청서",
+    "text": "매월 첫 영업일, 접수함에 신청자 칸이 비어 있는 열람 신청서 1부가 들어 있습니다. 신청 문서명은 항상 다음 달에 발행될 예정인 문서입니다.",
+    "requires": { "facilities": { "printing_department": 1 } }
+  },
+  {
+    "id": "anm_001",
+    "category": "anomalous",
+    "rarity": "anomalous",
+    "title": "저장 완료",
+    "text": "기록 1,204건이 정상적으로 저장되었습니다. 이 중 1건은 아직 작성되지 않았습니다.",
+    "requires": { "totalProduced": 20000 }
+  },
+  {
+    "id": "anm_002",
+    "category": "anomalous",
+    "rarity": "anomalous",
+    "title": "열람 이력",
+    "text": "이 문서는 이미 열람되었습니다. 열람자: 현재 열람자. 열람 시각: 다음 열람 시각.",
+    "requires": { "totalProduced": 50000 }
+  },
+  {
+    "id": "anm_003",
+    "category": "anomalous",
+    "rarity": "anomalous",
+    "title": "문서 목록 대조 결과",
+    "text": "목록에 없는 문서는 존재하지 않습니다. 대조 결과, 목록에 없는 문서 1건이 확인되었습니다.",
+    "requires": { "totalProduced": 100000 }
+  }
+]

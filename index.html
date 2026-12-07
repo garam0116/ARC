@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>ARC · 국립기록보관소</title>
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>ARC <span class="muted">· 국립기록보관소</span></h1>
+        <p class="muted small">기록처리과 임시 담당관 업무 단말</p>
+      </div>
+      <p class="slogan">기록되지 않은 것은 존재하지 않는다.</p>
+    </header>
+
+    <div id="warning" class="warning" hidden></div>
+
+    <main class="layout">
+      <section class="panel work">
+        <div class="resource">
+          <div class="muted small">보유 <span data-resource-name></span></div>
+          <div class="resource-amount" id="resource-amount">0</div>
+          <div class="muted" id="production-rate">초당 0건</div>
+        </div>
+
+        <button id="write-button" class="write-button" type="button">
+          기록 작성 <span id="click-value">(+1건)</span>
+        </button>
+
+        <div class="progress-label small muted">
+          다음 문서 편철까지 <span id="doc-progress-text"></span>
+        </div>
+        <div class="progress"><div class="progress-bar" id="doc-progress-bar"></div></div>
+
+        <h2>실시간 업무 피드</h2>
+        <ol id="feed" class="feed" aria-live="polite"></ol>
+      </section>
+
+      <section class="panel side">
+        <nav class="tabs" role="tablist">
+          <button type="button" role="tab" data-tab="facilities" aria-selected="true">시설</button>
+          <button type="button" role="tab" data-tab="upgrades">개선</button>
+          <button type="button" role="tab" data-tab="archive">문서고</button>
+          <button type="button" role="tab" data-tab="stats">통계</button>
+          <button type="button" role="tab" data-tab="settings">설정</button>
+        </nav>
+
+        <div class="tab-panel" data-panel="facilities">
+          <ul id="facility-list" class="item-list"></ul>
+        </div>
+
+        <div class="tab-panel" data-panel="upgrades" hidden>
+          <ul id="upgrade-list" class="item-list"></ul>
+          <p id="upgrade-empty" class="muted small">현재 승인 가능한 개선안이 없습니다.</p>
+          <h3 class="small muted">시행 중인 개선안</h3>
+          <ul id="upgrade-owned" class="owned-list small"></ul>
+        </div>
+
+        <div class="tab-panel" data-panel="archive" hidden>
+          <div class="archive-toolbar">
+            <label class="small">
+              분류
+              <select id="archive-filter"></select>
+            </label>
+            <span class="small muted" id="archive-summary"></span>
+          </div>
+          <div class="archive">
+            <ul id="archive-list" class="archive-list"></ul>
+            <article id="archive-detail" class="archive-detail">
+              <p class="muted">목록에서 문서를 선택하십시오.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="stats" hidden>
+          <dl id="stats" class="stats"></dl>
+        </div>
+
+        <div class="tab-panel" data-panel="settings" hidden>
+          <p class="small">
+            진행 상황은 이 브라우저에 <span id="autosave-seconds"></span>초마다 자동 저장됩니다.
+            브라우저 데이터를 지우거나 다른 브라우저·기기에서 열면 진행 상황이 보이지 않습니다.
+          </p>
+          <p class="small muted">마지막 저장: <span id="last-saved">없음</span></p>
+          <div class="settings-actions">
+            <button id="save-button" type="button">지금 저장</button>
+            <button id="reset-button" type="button" class="danger">진행 초기화</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

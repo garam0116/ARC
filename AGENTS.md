@@ -85,9 +85,29 @@ The user is not a software developer.
 
 ## 8. Technical Decisions
 
-The platform, framework, language, persistence strategy, and deployment method are not yet selected.
+The approved technical foundation (see `docs/DECISIONS.md` D-011 to D-014):
 
-Do not choose them silently. First explain realistic options, their trade-offs, and a recommendation suited to a beginner building through an AI coding agent. Record important approved decisions in `docs/DECISIONS.md`.
+- Platform: single-player web game in the browser. No server, no accounts.
+- Stack: TypeScript + Vite + plain HTML/CSS (no UI framework). Tests use Vitest.
+- Persistence: browser `localStorage` with a versioned save format (`src/game/save.ts`).
+- Deployment: GitHub Pages via `.github/workflows/deploy.yml`.
+
+Do not change these or add new frameworks or dependencies silently. Explain options and trade-offs first, then record approved changes in `docs/DECISIONS.md`.
+
+Project layout:
+
+- `src/data/*.json`: game content and balance values. Add texts, facilities, and upgrades here.
+- `src/game/`: game rules without DOM access (`logic.ts`, `save.ts`, `state.ts`, `types.ts`) and their tests.
+- `src/main.ts`, `src/ui/`, `src/style.css`, `index.html`: screen rendering and browser glue.
+
+Commands (run in the repository root):
+
+- `npm install`: install dependencies once.
+- `npm run dev`: start the local game at the printed address.
+- `npm test`: run the automated tests.
+- `npm run build`: type-check and build the deployable files into `dist/`.
+
+Run `npm test` and `npm run build` before reporting a change as done.
 
 Prefer simple, maintainable solutions over unnecessary architecture.
 
