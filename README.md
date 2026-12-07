@@ -1,4 +1,4 @@
-# 비정상기록관리위원회 (Anomalous Records Commission)
+# 비정상기록관리국 (Anomalous Records Commission)
 
 > 가칭 · 텍스트 기반 방치형 증분형 게임
 
