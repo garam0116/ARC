@@ -17,6 +17,10 @@
 
     <div id="warning" class="warning" hidden></div>
 
+    <div id="ticker" class="ticker" role="marquee" aria-label="전광판" title="문서 안내는 누르면 문서고에서 열립니다">
+      <span id="ticker-text" class="ticker-text"></span>
+    </div>
+
     <main class="layout">
       <section class="panel work">
         <div class="resource">
@@ -34,7 +38,10 @@
         </div>
         <div class="progress"><div class="progress-bar" id="doc-progress-bar"></div></div>
 
-        <h2>실시간 업무 피드</h2>
+        <h2>업무 현황</h2>
+        <ul id="status-board" class="status-board"></ul>
+
+        <h2>업무 로그</h2>
         <ol id="feed" class="feed" aria-live="polite"></ol>
       </section>
 

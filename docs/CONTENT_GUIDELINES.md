@@ -8,7 +8,7 @@
 
 텍스트는 다음 두 경로로 제공됩니다.
 
-1. **실시간 피드:** 플레이 중 계속 출력되는 업무 알림, 짧은 기록, 통계 메시지, 드문 이상 메시지.
+1. **실시간 피드:** 플레이 중 계속 출력되는 업무 알림, 짧은 기록, 통계 메시지, 드문 이상 메시지. 프로토타입에서는 전광판(흘러가는 한 줄 문구), 업무 현황판(숫자만 바뀌는 고정 문구), 업무 로그(시스템·개선안·시설 이정표·신규 편철 알림)로 나뉩니다(D-016).
 2. **문서 아카이브:** 플레이어가 발견한 문서를 카테고리별로 보관하고 다시 읽는 공간.
 
 모든 문서가 하나의 연속된 줄거리를 구성할 필요는 없습니다.
@@ -178,5 +178,13 @@
 
 - `category`: `administrative`(일반 행정), `observation`(사회 관찰), `statistics`(정보·통계), `correction`(검열·정정), `security`(보안·기밀), `special`(특수 현상), `system`(시스템 로그), `anomalous`(이상 기록)
 - `weight`(선택): 같은 희귀도 안에서의 상대 빈도. 생략하면 1
-- `requires`(선택): `totalProduced`, `clicks`, `facilities` 조건. 생략하면 처음부터 등장
+- `requires`(선택): `totalProduced`, `clicks`, `facilities`, `upgrades`(시행 중인 개선안 ID 목록) 조건. 생략하면 처음부터 등장
+- `expires`(선택): `requires`와 같은 형식. 모두 만족하면 더 이상 나오지 않습니다. 문서는 **이미 발견한 경우에만** 빠지므로, 초기 업무 환경을 묘사하는 문서(예: 개정 전 서식 공지)에 붙입니다.
 - 이상 기록(`anomalous`)에는 반드시 `requires` 조건을 붙여 초반에는 나오지 않게 합니다. `npm test`가 이를 검사합니다.
+
+### 9.1 전광판·업무 현황판·시행 문구
+
+- `src/data/ticker.json`: 전광판에 흘러가는 짧은 안내 문구입니다. 수집 대상이 아니며, `requires`/`expires`로 진행 단계별 문구를 바꿉니다. 한 줄로 읽히도록 1~2문장으로 씁니다.
+- `src/data/status.json`: 업무 현황판의 고정 문구입니다. 자리표시자 `{totalProduced}`, `{perSecond}`, `{clicks}`, `{documentsIssued}`, `{discovered}`, `{documentTotal}`, `{archiveBonus}`, `{upgrades}`, `{resource}`, `{facility.<시설ID>}`(보유 수), `{rate.<시설ID>}`(초당 생산)를 쓸 수 있습니다. 모르는 이름은 `npm test`가 잡아냅니다.
+- `upgrades.json`의 `announcement`: 개선안을 시행한 순간 업무 로그에 출력됩니다. "개선안 시행 — 이름." 뒤에 바뀐 절차를 건조하게 적습니다.
+- `facilities.json`의 `milestones`: `{ "count": 10, "text": "…" }` 형식으로, 보유 수가 정확히 `count`가 되는 순간 업무 로그에 한 번 출력됩니다.

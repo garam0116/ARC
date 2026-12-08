@@ -1,0 +1,25 @@
+[
+  { "id": "status_intake", "text": "접수 기록 누계 {totalProduced}건 · 초당 {perSecond}건 처리" },
+  {
+    "id": "status_manual",
+    "text": "담당관 직접 작성 {clicks}회 · 자동화 설비 미배정",
+    "expires": { "facilities": { "handwriting_desk": 1 } }
+  },
+  {
+    "id": "status_desk",
+    "text": "수기 기록대 {facility.handwriting_desk}대 가동 · 초당 {rate.handwriting_desk}건",
+    "requires": { "facilities": { "handwriting_desk": 1 } }
+  },
+  {
+    "id": "status_typing",
+    "text": "타자실 {facility.typing_room}실 가동 · 초당 {rate.typing_room}건",
+    "requires": { "facilities": { "typing_room": 1 } }
+  },
+  {
+    "id": "status_printing",
+    "text": "인쇄 부서 {facility.printing_department}개 라인 가동 · 초당 {rate.printing_department}건",
+    "requires": { "facilities": { "printing_department": 1 } }
+  },
+  { "id": "status_archive", "text": "편철 문서 {documentsIssued}부 · 문서고 등재 {discovered}/{documentTotal}종 · 보너스 +{archiveBonus}%" },
+  { "id": "status_upgrades", "text": "시행 중인 개선안 {upgrades}건" }
+]

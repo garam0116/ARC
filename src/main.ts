@@ -7,15 +7,19 @@ import {
   getArchiveMultiplier,
   getAvailableUpgrades,
   getClickValue,
+  getDocumentThreshold,
   getFacilityCost,
+  getFacilityMilestone,
   getFacilityProduction,
   getProductionPerSecond,
+  getStatusLines,
+  pickTickerLine,
   tick,
   type DocumentEvent,
 } from "./game/logic";
 import { clearSave, loadGame, saveGame, type KeyValueStorage } from "./game/save";
 import { createInitialState } from "./game/state";
-import type { CategoryId, DocumentDef } from "./game/types";
+import type { CategoryId, DocumentDef, RarityId } from "./game/types";
 import { formatDateTime, formatDuration, formatNumber, formatTime } from "./ui/format";
 
 const { config } = content;
@@ -67,10 +71,19 @@ function pushFeed(item: HTMLLIElement): void {
   while (feed.children.length > config.feedLimit) feed.lastElementChild?.remove();
 }
 
-function pushSystemMessage(message: string, tone: "normal" | "warn" = "normal"): void {
-  const item = el("li", `feed-item system ${tone === "warn" ? "warn" : ""}`);
+type Tone = "normal" | "warn" | "notice";
+
+function pushSystemMessage(message: string, tone: Tone = "normal"): HTMLLIElement {
+  const item = el("li", `feed-item system ${tone === "normal" ? "" : tone}`);
   item.append(el("span", "feed-time", formatTime(Date.now())), el("span", "", message));
   pushFeed(item);
+  return item;
+}
+
+function openInArchive(documentId: string): void {
+  selectedDocumentId = documentId;
+  showTab("archive");
+  renderArchive();
 }
 
 function rarityLabel(doc: DocumentDef): string {
@@ -91,23 +104,101 @@ function pushDocument(event: DocumentEvent): void {
   if (isNew) head.append(el("span", "tag new", "신규 편철"));
   head.append(el("strong", "", doc.title));
   item.append(head, el("p", "feed-text", doc.text));
-  if (isNew) {
-    const bonus = Math.round(config.archiveBonusPerDocument * 100);
-    item.append(el("p", "feed-note", `문서고 등재 — 전체 생산량 +${bonus}%`));
-  }
-  item.addEventListener("click", () => {
-    selectedDocumentId = doc.id;
-    showTab("archive");
-    renderArchive();
-  });
+  if (isNew) item.append(el("p", "feed-note", `문서고 등재 — 전체 생산량 +${archiveBonusPercent()}%`));
+  item.addEventListener("click", () => openInArchive(doc.id));
   pushFeed(item);
 }
 
+function archiveBonusPercent(): number {
+  return Math.round(config.archiveBonusPerDocument * 100);
+}
+
+/**
+ * 일반 문서와 이미 본 문서는 전광판으로 흘려보내고, 업무 로그에는 새로 등재된 사실만 한 줄 남깁니다.
+ * 처음 발견한 비일반 이상 등급 문서만 업무 로그에 본문까지 표시합니다.
+ */
 function handleDocument(event: DocumentEvent | null): void {
   if (!event) return;
-  pushDocument(event);
-  if (event.isNew) archiveDirty = true;
+  const { document: doc, isNew } = event;
+  if (isNew) archiveDirty = true;
+  if (isNew && doc.rarity !== "common") {
+    pushDocument(event);
+    return;
+  }
+  enqueueTicker({
+    text: `[${categoryLabel(doc.category)}] ${doc.title} — ${doc.text}`,
+    documentId: doc.id,
+    rarity: doc.rarity,
+  });
+  if (isNew) {
+    const item = pushSystemMessage(
+      `신규 편철 · ${doc.title} (${categoryLabel(doc.category)}) — 문서고 등재, 전체 생산량 +${archiveBonusPercent()}%`,
+      "notice",
+    );
+    item.classList.add("clickable");
+    item.addEventListener("click", () => openInArchive(doc.id));
+  }
 }
+
+// ---------- 전광판 ----------
+
+interface TickerItem {
+  text: string;
+  documentId?: string;
+  rarity?: RarityId;
+}
+
+const ticker = $("ticker");
+const tickerText = $("ticker-text");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const tickerQueue: TickerItem[] = [];
+let tickerCurrent: TickerItem | null = null;
+let tickerAnimation: Animation | null = null;
+let tickerTimer: number | undefined;
+let lastTickerLineId: string | undefined;
+
+function enqueueTicker(item: TickerItem): void {
+  tickerQueue.push(item);
+  while (tickerQueue.length > config.tickerQueueLimit) tickerQueue.shift();
+}
+
+function nextTickerItem(): TickerItem | null {
+  const queued = tickerQueue.shift();
+  if (queued) return queued;
+  const line = pickTickerLine(state, content, Math.random, lastTickerLineId);
+  if (!line) return null;
+  lastTickerLineId = line.id;
+  return { text: line.text };
+}
+
+function showNextTicker(): void {
+  tickerAnimation?.cancel();
+  tickerAnimation = null;
+  window.clearTimeout(tickerTimer);
+  tickerCurrent = nextTickerItem();
+  tickerText.textContent = tickerCurrent?.text ?? "";
+  tickerText.className = `ticker-text${tickerCurrent?.rarity ? ` rarity-${tickerCurrent.rarity}` : ""}`;
+  ticker.classList.toggle("clickable", Boolean(tickerCurrent?.documentId));
+  if (!tickerCurrent) {
+    tickerTimer = window.setTimeout(showNextTicker, 3000);
+    return;
+  }
+  if (reducedMotion.matches || typeof tickerText.animate !== "function") {
+    tickerTimer = window.setTimeout(showNextTicker, Math.max(4000, tickerCurrent.text.length * 120));
+    return;
+  }
+  const start = ticker.clientWidth;
+  const end = -tickerText.scrollWidth;
+  tickerAnimation = tickerText.animate(
+    [{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }],
+    { duration: ((start - end) / config.tickerSpeedPxPerSecond) * 1000, easing: "linear" },
+  );
+  tickerAnimation.onfinish = showNextTicker;
+}
+
+ticker.addEventListener("click", () => {
+  if (tickerCurrent?.documentId) openInArchive(tickerCurrent.documentId);
+});
 
 // ---------- 탭 ----------
 
@@ -141,11 +232,30 @@ function renderWorkArea(): void {
   $("production-rate").textContent =
     `초당 ${formatNumber(getProductionPerSecond(state, content), true)}${unit}`;
   $("click-value").textContent = `(+${formatNumber(getClickValue(state, content), true)}${unit})`;
-  const progress = Math.min(state.documentProgress / config.documentThreshold, 1);
+  const threshold = getDocumentThreshold(state, content);
+  const progress = Math.min(state.documentProgress / threshold, 1);
   $("doc-progress-bar").style.width = `${progress * 100}%`;
-  const remaining = Math.max(config.documentThreshold - state.documentProgress, 0);
+  const remaining = Math.max(threshold - state.documentProgress, 0);
   $("doc-progress-text").textContent =
     remaining > 0 ? `${formatNumber(remaining, true)}${unit}` : "처리 대기 중";
+}
+
+// ---------- 업무 현황판 ----------
+
+const statusBoard = $("status-board");
+
+function formatStatusValue(value: number): string {
+  return formatNumber(value, !Number.isInteger(value) && value < 1000);
+}
+
+function renderStatusBoard(): void {
+  const lines = getStatusLines(state, content, formatStatusValue);
+  while (statusBoard.children.length > lines.length) statusBoard.lastElementChild?.remove();
+  while (statusBoard.children.length < lines.length) statusBoard.append(el("li"));
+  lines.forEach((line, i) => {
+    const item = statusBoard.children[i];
+    if (item.textContent !== line) item.textContent = line;
+  });
 }
 
 // ---------- 시설 ----------
@@ -166,7 +276,10 @@ for (const facility of content.facilities) {
   const button = el("button", "buy");
   button.type = "button";
   button.addEventListener("click", () => {
-    if (buyFacility(state, content, facility.id)) render();
+    if (!buyFacility(state, content, facility.id)) return;
+    const milestone = getFacilityMilestone(content, facility.id, state.facilities[facility.id]);
+    if (milestone) pushSystemMessage(milestone, "notice");
+    render();
   });
   row.append(info, button);
   $("facility-list").append(row);
@@ -208,7 +321,7 @@ function renderUpgrades(): void {
       button.type = "button";
       button.addEventListener("click", () => {
         if (buyUpgrade(state, content, upgrade.id)) {
-          pushSystemMessage(`개선안 시행: ${upgrade.name}`);
+          pushSystemMessage(upgrade.announcement, "notice");
           render();
         }
       });
@@ -351,6 +464,8 @@ $("reset-button").addEventListener("click", () => {
   renderedUpgradeKey = "";
   $("last-saved").textContent = "없음";
   feed.replaceChildren();
+  tickerQueue.length = 0;
+  showNextTicker();
   pushSystemMessage("진행 상황이 초기화되었습니다. 새 담당관으로 배정되었습니다.");
   save("auto");
   render();
@@ -365,6 +480,7 @@ document.addEventListener("visibilitychange", () => {
 
 function render(): void {
   renderWorkArea();
+  renderStatusBoard();
   renderFacilities();
   renderUpgrades();
   renderStats();
@@ -398,3 +514,4 @@ setInterval(() => {
 setInterval(() => save("auto"), config.autosaveIntervalMs);
 
 render();
+showNextTicker();

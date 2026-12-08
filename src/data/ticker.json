@@ -1,0 +1,82 @@
+[
+  { "id": "tick_slogan", "text": "기록되지 않은 것은 존재하지 않는다." },
+  { "id": "tick_hours", "text": "열람실 운영 시간 09:00 ~ 18:00. 운영 시간 외 열람은 다음 영업일 열람으로 기록합니다." },
+  {
+    "id": "tick_solo",
+    "text": "기록처리과 근무 인원 1명. 자동화 설비 미배정. 기록은 담당관이 직접 작성합니다.",
+    "expires": { "facilities": { "handwriting_desk": 1 } }
+  },
+  {
+    "id": "tick_string",
+    "text": "편철 끈은 1인당 1묶음씩 지급됩니다. 추가 지급은 다음 분기 예산 확정 후 가능합니다.",
+    "expires": { "totalProduced": 1000 }
+  },
+  {
+    "id": "tick_light",
+    "text": "청사 3층 복도 형광등 교체 예정. 교체 전까지는 창가 쪽 책상에서 기록하십시오.",
+    "expires": { "totalProduced": 2000 }
+  },
+  {
+    "id": "tick_desk_assign",
+    "text": "수기 기록대 증설 안내: 추가 기록대는 접수 순서대로 배정됩니다.",
+    "requires": { "facilities": { "handwriting_desk": 1 } },
+    "expires": { "facilities": { "typing_room": 1 } }
+  },
+  {
+    "id": "tick_desk_hallway",
+    "text": "수기 기록대 구역이 복도까지 확장되었습니다. 통행 시 기록 중인 직원을 방해하지 마십시오.",
+    "requires": { "facilities": { "handwriting_desk": 25 } }
+  },
+  {
+    "id": "tick_typing_noise",
+    "text": "타자실 소음 민원 접수 0건. 민원 접수 창구는 타자실 옆에 있습니다.",
+    "requires": { "facilities": { "typing_room": 1 } },
+    "expires": { "facilities": { "printing_department": 5 } }
+  },
+  {
+    "id": "tick_typing_ribbon",
+    "text": "타자 리본 재고 충분. 다음 입고 예정일은 아직 정해지지 않았습니다.",
+    "requires": { "facilities": { "typing_room": 1 } }
+  },
+  {
+    "id": "tick_printing",
+    "text": "인쇄 부서 가동 중. 윤전기 주변은 관계자 외 출입을 금지합니다.",
+    "requires": { "facilities": { "printing_department": 1 } }
+  },
+  {
+    "id": "tick_paper_truck",
+    "text": "출력 용지 반입 차량 도착. 하역 기록은 별도로 편철합니다.",
+    "requires": { "facilities": { "printing_department": 1 } }
+  },
+  {
+    "id": "tick_form4",
+    "text": "표준 서식 제4판 시행 중. 제3판 서식을 발견한 직원은 가까운 회수함에 넣으십시오.",
+    "requires": { "upgrades": ["standard_form_revision"] },
+    "expires": { "totalProduced": 20000 }
+  },
+  {
+    "id": "tick_pens",
+    "text": "필기구 일괄 지급 완료. 개인 필기구는 업무에 사용하지 않습니다.",
+    "requires": { "upgrades": ["pen_distribution"] }
+  },
+  {
+    "id": "tick_waiver",
+    "text": "이중 결재 생략 시행 중. 생략된 결재는 결재란에 '생략'으로 결재합니다.",
+    "requires": { "upgrades": ["double_approval_waiver"] }
+  },
+  {
+    "id": "tick_worklog",
+    "text": "업무 일지 미제출자 명단은 업무 일지에 기록됩니다.",
+    "requires": { "upgrades": ["work_log_mandate"] }
+  },
+  {
+    "id": "tick_expansion",
+    "text": "보존 서고 증축 공사 진행 중. 공사 기간 중 서고 안내도는 예고 없이 변경될 수 있습니다.",
+    "requires": { "totalProduced": 10000 }
+  },
+  {
+    "id": "tick_target",
+    "text": "누적 접수 기록이 기관 목표치를 초과했습니다. 목표치는 상향 조정되었습니다.",
+    "requires": { "totalProduced": 50000 }
+  }
+]

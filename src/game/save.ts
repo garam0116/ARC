@@ -1,3 +1,4 @@
+import { getDocumentThreshold } from "./logic";
 import { createInitialState } from "./state";
 import type { DiscoveryRecord, GameContent, GameState } from "./types";
 
@@ -58,7 +59,7 @@ export function parseSave(raw: string, content: GameContent, now: number): Parse
   state.documentsIssued = Math.floor(nonNegative(saved.documentsIssued, 0));
   state.documentProgress = Math.min(
     nonNegative(saved.documentProgress, 0),
-    content.config.documentThreshold,
+    getDocumentThreshold(state, content),
   );
   state.lastDocumentAt = Math.min(nonNegative(saved.lastDocumentAt, 0), now);
   state.createdAt = nonNegative(saved.createdAt, now);

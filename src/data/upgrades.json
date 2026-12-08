@@ -5,6 +5,7 @@
     "description": "직접 작성하는 기록이 2배가 됩니다.",
     "cost": 50,
     "effect": { "type": "clickMultiplier", "value": 2 },
+    "announcement": "개선안 시행 — 표준 서식 제4판 배포. 작성 항목이 11개에서 7개로 줄었습니다. 제3판 서식은 회수 후 보존 상자로 이관합니다.",
     "requires": { "totalProduced": 25 }
   },
   {
@@ -13,6 +14,7 @@
     "description": "수기 기록대의 생산량이 2배가 됩니다.",
     "cost": 300,
     "effect": { "type": "facilityMultiplier", "facilityId": "handwriting_desk", "value": 2 },
+    "announcement": "개선안 시행 — 필기구 일괄 지급. 모든 수기 기록대에 동일 규격 필기구가 지급되었습니다. 개인 필기구는 반납 대장에 기재한 뒤 보관합니다.",
     "requires": { "facilities": { "handwriting_desk": 5 } }
   },
   {
@@ -21,6 +23,7 @@
     "description": "타자실의 생산량이 2배가 됩니다.",
     "cost": 1500,
     "effect": { "type": "facilityMultiplier", "facilityId": "typing_room", "value": 2 },
+    "announcement": "개선안 시행 — 타자 절차 개선. 줄바꿈 신호가 종소리에서 손짓으로 변경되었습니다. 종은 철거하지 않고 비품 대장에 남깁니다.",
     "requires": { "facilities": { "typing_room": 5 } }
   },
   {
@@ -29,6 +32,7 @@
     "description": "직접 작성하는 기록이 다시 2배가 됩니다.",
     "cost": 2000,
     "effect": { "type": "clickMultiplier", "value": 2 },
+    "announcement": "개선안 시행 — 이중 결재 생략. 두 번째 결재란은 유지하되 서명하지 않습니다. 서명하지 않았다는 사실은 기록합니다.",
     "requires": { "clicks": 200 }
   },
   {
@@ -37,6 +41,7 @@
     "description": "모든 시설의 자동 생산량이 1.5배가 됩니다.",
     "cost": 5000,
     "effect": { "type": "autoMultiplier", "value": 1.5 },
+    "announcement": "개선안 시행 — 업무 일지 의무화. 모든 설비 담당자는 근무 종료 시 업무 일지를 제출합니다. 업무 일지 작성 시간은 업무 일지에 기록합니다.",
     "requires": { "totalProduced": 3000 }
   },
   {
@@ -45,6 +50,7 @@
     "description": "인쇄 부서의 생산량이 2배가 됩니다.",
     "cost": 20000,
     "effect": { "type": "facilityMultiplier", "facilityId": "printing_department", "value": 2 },
+    "announcement": "개선안 시행 — 문서 검수 자동화. 인쇄물 검수는 검수 장치가 담당합니다. 검수 장치의 검수는 검수 장치가 담당합니다.",
     "requires": { "facilities": { "printing_department": 5 } }
   }
 ]

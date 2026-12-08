@@ -1,9 +1,11 @@
 import type {
+  Conditional,
   DocumentDef,
   FacilityDef,
   GameContent,
   GameState,
   Requirement,
+  TickerLineDef,
   UpgradeDef,
 } from "./types";
 
@@ -24,7 +26,16 @@ export function meetsRequirement(state: GameState, requirement?: Requirement): b
   for (const [facilityId, count] of Object.entries(requirement.facilities ?? {})) {
     if ((state.facilities[facilityId] ?? 0) < count) return false;
   }
+  for (const upgradeId of requirement.upgrades ?? []) {
+    if (!state.upgrades.includes(upgradeId)) return false;
+  }
   return true;
+}
+
+/** 등장 조건을 만족했고, 아직 사라질 조건(expires)에 도달하지 않았는지 */
+export function isActive(state: GameState, item: Conditional): boolean {
+  if (!meetsRequirement(state, item.requires)) return false;
+  return !(item.expires && meetsRequirement(state, item.expires));
 }
 
 export function getFacilityCost(facility: FacilityDef, owned: number): number {
@@ -74,8 +85,22 @@ export function getProductionPerSecond(state: GameState, content: GameContent): 
   );
 }
 
+/**
+ * 지금 발행될 수 있는 문서. 사라질 조건(expires)에 도달한 문서는 이미 발견했을 때만 빠집니다.
+ * 한 번도 못 본 문서가 영영 사라져 문서고를 채울 수 없게 되는 일을 막기 위해서입니다.
+ */
 export function getEligibleDocuments(state: GameState, content: GameContent): DocumentDef[] {
-  return content.documents.filter((doc) => meetsRequirement(state, doc.requires));
+  return content.documents.filter((doc) => {
+    if (!meetsRequirement(state, doc.requires)) return false;
+    if (state.discovered[doc.id] && doc.expires) return !meetsRequirement(state, doc.expires);
+    return true;
+  });
+}
+
+/** 다음 문서가 편철되기까지 필요한 기록 수. 편철된 문서가 많을수록 늘어납니다. */
+export function getDocumentThreshold(state: GameState, content: GameContent): number {
+  const { documentThreshold, documentThresholdGrowth } = content.config;
+  return Math.ceil(documentThreshold * Math.pow(documentThresholdGrowth, state.documentsIssued));
 }
 
 export function pickDocument(
@@ -84,8 +109,12 @@ export function pickDocument(
   rng: Rng,
 ): DocumentDef | null {
   const eligible = getEligibleDocuments(state, content);
+  const { rarities, discoveredWeightMultiplier } = content.config;
   const weights = eligible.map(
-    (doc) => content.config.rarities[doc.rarity].weight * (doc.weight ?? 1),
+    (doc) =>
+      rarities[doc.rarity].weight *
+      (doc.weight ?? 1) *
+      (state.discovered[doc.id] ? discoveredWeightMultiplier : 1),
   );
   const total = weights.reduce((sum, w) => sum + w, 0);
   if (total <= 0) return null;
@@ -124,7 +153,8 @@ export function produce(
   state.resource += amount;
   state.totalProduced += amount;
 
-  const { documentThreshold, documentCooldownMs } = content.config;
+  const { documentCooldownMs } = content.config;
+  const documentThreshold = getDocumentThreshold(state, content);
   state.documentProgress = Math.min(state.documentProgress + amount, documentThreshold);
   if (state.documentProgress < documentThreshold) return null;
   if (now - state.lastDocumentAt < documentCooldownMs) return null;
@@ -181,4 +211,72 @@ export function buyUpgrade(state: GameState, content: GameContent, upgradeId: st
   state.resource -= upgrade.cost;
   state.upgrades.push(upgrade.id);
   return true;
+}
+
+/** 시설 보유 수가 count에 도달했을 때 출력할 문구. 해당하는 이정표가 없으면 null */
+export function getFacilityMilestone(
+  content: GameContent,
+  facilityId: string,
+  count: number,
+): string | null {
+  const facility = content.facilities.find((f) => f.id === facilityId);
+  return facility?.milestones?.find((m) => m.count === count)?.text ?? null;
+}
+
+export function getActiveTickerLines(state: GameState, content: GameContent): TickerLineDef[] {
+  return content.ticker.filter((line) => isActive(state, line));
+}
+
+export function pickTickerLine(
+  state: GameState,
+  content: GameContent,
+  rng: Rng,
+  excludeId?: string,
+): TickerLineDef | null {
+  const active = getActiveTickerLines(state, content);
+  const pool = active.length > 1 ? active.filter((line) => line.id !== excludeId) : active;
+  if (pool.length === 0) return null;
+  return pool[Math.min(Math.floor(rng() * pool.length), pool.length - 1)];
+}
+
+/** 업무 현황판 자리표시자에 들어갈 현재 수치 */
+export function getStatusValues(state: GameState, content: GameContent): Record<string, number> {
+  const values: Record<string, number> = {
+    resource: state.resource,
+    totalProduced: state.totalProduced,
+    perSecond: getProductionPerSecond(state, content),
+    clicks: state.clicks,
+    documentsIssued: state.documentsIssued,
+    discovered: Object.keys(state.discovered).length,
+    documentTotal: content.documents.length,
+    archiveBonus: Math.round((getArchiveMultiplier(state, content) - 1) * 100),
+    upgrades: state.upgrades.length,
+  };
+  for (const facility of content.facilities) {
+    values[`facility.${facility.id}`] = state.facilities[facility.id] ?? 0;
+    values[`rate.${facility.id}`] = getFacilityProduction(state, content, facility);
+  }
+  return values;
+}
+
+/** "{name}" 자리표시자를 값으로 바꿉니다. 모르는 이름은 그대로 둡니다. */
+export function fillTemplate(
+  template: string,
+  values: Record<string, number>,
+  format: (value: number) => string = String,
+): string {
+  return template.replace(/\{([\w.]+)\}/g, (match, name: string) =>
+    name in values ? format(values[name]) : match,
+  );
+}
+
+export function getStatusLines(
+  state: GameState,
+  content: GameContent,
+  format?: (value: number) => string,
+): string[] {
+  const values = getStatusValues(state, content);
+  return content.status
+    .filter((line) => isActive(state, line))
+    .map((line) => fillTemplate(line.text, values, format));
 }

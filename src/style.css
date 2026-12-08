@@ -110,6 +110,77 @@ select:focus-visible {
   margin-bottom: 16px;
 }
 
+.ticker {
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+  height: 2em;
+  line-height: 2em;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0d0f11;
+  color: var(--accent);
+  font-size: 0.88rem;
+}
+
+.ticker-text {
+  display: inline-block;
+  padding-inline: 12px;
+  will-change: transform;
+}
+
+.ticker-text.rarity-common {
+  color: var(--text);
+}
+
+.ticker-text.rarity-uncommon {
+  color: var(--uncommon);
+}
+
+.ticker-text.rarity-rare {
+  color: var(--rare);
+}
+
+.ticker-text.rarity-special {
+  color: var(--special);
+}
+
+.ticker-text.rarity-anomalous {
+  color: var(--anomalous);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker {
+    white-space: normal;
+    height: auto;
+    min-height: 2em;
+  }
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.status-board {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #15181b;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status-board li::before {
+  content: "▸ ";
+  color: var(--muted);
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
@@ -165,7 +236,7 @@ select:focus-visible {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 55vh;
+  max-height: 40vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -186,6 +257,11 @@ select:focus-visible {
   color: var(--muted);
   display: flex;
   gap: 8px;
+}
+
+.feed-item.notice {
+  color: var(--text);
+  border-left-color: var(--accent);
 }
 
 .feed-item.warn {

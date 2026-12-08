@@ -15,6 +15,21 @@ export interface Requirement {
   totalProduced?: number;
   clicks?: number;
   facilities?: Record<string, number>;
+  /** 모두 시행 중이어야 하는 개선안 ID 목록 */
+  upgrades?: string[];
+}
+
+/** 조건부로 나타났다가 진행이 쌓이면 사라지는 텍스트의 공통 속성 */
+export interface Conditional {
+  requires?: Requirement;
+  /** 이 조건을 모두 만족하면 더 이상 나오지 않습니다(오래된 초기 텍스트 정리용). */
+  expires?: Requirement;
+}
+
+export interface FacilityMilestone {
+  /** 보유 수가 정확히 이 수에 도달한 순간 업무 로그에 한 번 출력됩니다. */
+  count: number;
+  text: string;
 }
 
 export interface FacilityDef {
@@ -24,6 +39,7 @@ export interface FacilityDef {
   baseCost: number;
   costMultiplier: number;
   baseProduction: number;
+  milestones?: FacilityMilestone[];
 }
 
 export type UpgradeEffect =
@@ -37,10 +53,12 @@ export interface UpgradeDef {
   description: string;
   cost: number;
   effect: UpgradeEffect;
+  /** 시행 시 업무 로그에 출력되는 문구 */
+  announcement: string;
   requires?: Requirement;
 }
 
-export interface DocumentDef {
+export interface DocumentDef extends Conditional {
   id: string;
   category: CategoryId;
   rarity: RarityId;
@@ -48,19 +66,41 @@ export interface DocumentDef {
   text: string;
   /** 같은 희귀도 안에서의 상대 가중치. 생략하면 1입니다. */
   weight?: number;
-  requires?: Requirement;
+}
+
+/** 전광판에 흘러가는 짧은 안내 문구. 수집 대상이 아닙니다. */
+export interface TickerLineDef extends Conditional {
+  id: string;
+  text: string;
+}
+
+/**
+ * 업무 현황판의 고정 문구. {totalProduced}, {facility.<시설ID>}, {rate.<시설ID>} 같은
+ * 자리표시자는 현재 수치로 바뀝니다. 사용 가능한 이름은 logic.ts의 getStatusValues를 참고합니다.
+ */
+export interface StatusLineDef extends Conditional {
+  id: string;
+  text: string;
 }
 
 export interface GameConfig {
   resource: { name: string; unit: string };
   clickBaseValue: number;
   documentThreshold: number;
+  /** 문서가 1부 편철될 때마다 다음 편철 기준치에 곱해지는 배율 */
+  documentThresholdGrowth: number;
   documentCooldownMs: number;
+  /** 이미 발견한 문서의 출현 가중치 배율(0~1). 낮을수록 중복이 줄어듭니다. */
+  discoveredWeightMultiplier: number;
   archiveBonusPerDocument: number;
   autosaveIntervalMs: number;
   tickIntervalMs: number;
   maxTickSeconds: number;
   feedLimit: number;
+  /** 전광판에 밀려 있는 문구가 이보다 많으면 오래된 것부터 버립니다. */
+  tickerQueueLimit: number;
+  /** 전광판 글자가 1초에 이동하는 거리(px) */
+  tickerSpeedPxPerSecond: number;
   rarities: Record<RarityId, { label: string; weight: number }>;
   categories: Record<CategoryId, string>;
 }
@@ -70,6 +110,8 @@ export interface GameContent {
   facilities: FacilityDef[];
   upgrades: UpgradeDef[];
   documents: DocumentDef[];
+  ticker: TickerLineDef[];
+  status: StatusLineDef[];
 }
 
 export interface DiscoveryRecord {
