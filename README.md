@@ -60,7 +60,7 @@
 
 1. GitHub 저장소 페이지에서 **Settings → Pages**로 이동합니다.
 2. **Build and deployment → Source**를 **GitHub Actions**로 선택합니다.
-3. **Actions** 탭에서 "Test and deploy to GitHub Pages" 작업이 초록색 체크로 끝나면, Pages 화면에 표시된 주소(https://garam0116.github.io/ARC/)에서 게임을 열 수 있습니다.
+3. **Actions** 탭에서 "Test and deploy to GitHub Pages" 작업이 초록색 체크로 끝나면, Pages 화면에 표시된 주소(https://garam0116.github.io/ARC)에서 게임을 열 수 있습니다.
 
 ## 확인 명령
 
