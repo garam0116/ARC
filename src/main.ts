@@ -1,3 +1,5 @@
+import { authorize, earnedPoints, permits, points, ranks } from "./game/clearance";
+import { settle } from "./game/offline";
 import "./style.css";
 import { content } from "./game/content";
 import {
@@ -57,7 +59,8 @@ function getStorage(): KeyValueStorage {
 }
 
 const storage = getStorage();
-const loadResult = loadGame(storage, content, Date.now());
+let lastTickAt = Date.now();
+const loadResult = loadGame(storage, content, lastTickAt);
 let state = loadResult.state;
 /** 저장 데이터를 안전하게 백업하지 못했다면 기존 데이터를 덮어쓰지 않도록 저장을 멈춥니다. */
 let savingEnabled = loadResult.status !== "unsafe";
@@ -262,7 +265,7 @@ function renderStatusBoard(): void {
 
 const facilityRows = new Map<
   string,
-  { owned: HTMLElement; production: HTMLElement; button: HTMLButtonElement }
+  { item: HTMLElement; owned: HTMLElement; production: HTMLElement; button: HTMLButtonElement }
 >();
 
 for (const facility of content.facilities) {
@@ -283,13 +286,24 @@ for (const facility of content.facilities) {
   });
   row.append(info, button);
   $("facility-list").append(row);
-  facilityRows.set(facility.id, { owned, production, button });
+  facilityRows.set(facility.id, { item: row, owned, production, button });
 }
 
 function renderFacilities(): void {
+  const goal = $("next-facility");
+  goal.hidden = true;
   for (const facility of content.facilities) {
     const row = facilityRows.get(facility.id);
     if (!row) continue;
+    const target = facility.unlockAt ?? 0;
+    row.item.hidden = state.totalProduced < target;
+    if (row.item.hidden) {
+      if (goal.hidden) {
+        goal.hidden = false;
+        goal.textContent = `다음 시설 · ${facility.name} — 누적 ${formatNumber(target)}${unit} 달성 시 개방 (남은 기록 ${formatNumber(Math.ceil(target - state.totalProduced))}${unit})`;
+      }
+      continue;
+    }
     const owned = state.facilities[facility.id] ?? 0;
     const cost = getFacilityCost(facility, owned);
     const total = getFacilityProduction(state, content, facility);
@@ -307,6 +321,8 @@ const upgradeButtons = new Map<string, HTMLButtonElement>();
 
 function renderUpgrades(): void {
   const available = getAvailableUpgrades(state, content);
+  const affordable = available.filter((upgrade) => state.resource >= upgrade.cost).length;
+  $("upgrade-count").textContent = affordable ? ` (${affordable})` : "";
   const key = available.map((u) => u.id).join(",") + "|" + state.upgrades.join(",");
   if (key !== renderedUpgradeKey) {
     renderedUpgradeKey = key;
@@ -403,6 +419,84 @@ function renderArchive(): void {
   archiveDirty = false;
 }
 
+// ---------- 인가와 업무 인계 ----------
+
+let clearanceKey = "";
+function renderClearance(): void {
+  const level = earnedPoints(state);
+  const rank = ranks[level - 1];
+  const next = ranks[level];
+  $("next-rank").textContent = next
+    ? `${next.grade}급 · ${next.duty}까지 ${formatNumber(Math.ceil(next.at - state.totalProduced))}건`
+    : "최고 등급 인가 완료";
+  const key = [level, ...state.permits].join(",");
+  if (key === clearanceKey) return;
+  clearanceKey = key;
+  const grade = rank ? `${rank.grade}급 인가 · ${rank.duty}` : "미인가";
+  const balance = points(state);
+  $("grade").textContent = grade;
+  $("rank-title").textContent = `${grade} ／ 잔여 ${balance}점`;
+  $("points").textContent = balance ? ` (${balance})` : "";
+  const internal = rank?.grade === 1;
+  const agency = internal ? "비정상기록관리국" : "국립기록보관소";
+  $("agency").textContent = "· " + agency;
+  $("agency-en").textContent = internal ? "Anomalous Records Commission" : "Archives and Records Center";
+  document.title = "ARC · " + agency;
+
+  const list = $("permits");
+  list.replaceChildren();
+  for (const permit of permits) {
+    const row = el("li", "item");
+    const info = el("div", "item-info");
+    info.append(el("strong", "", permit.name), el("div", "small muted", permit.description));
+    const owned = state.permits.includes(permit.id);
+    const button = el("button", "buy", owned ? "배정 완료" : `배정 ${permit.cost}점`);
+    button.disabled = owned || balance < permit.cost;
+    button.onclick = () => {
+      if (!authorize(state, permit.id)) return;
+      pushSystemMessage(`${permit.name} 배정 완료. 인가점 ${permit.cost}점 사용.`, "notice");
+      save("auto");
+      render();
+    };
+    row.append(info, button);
+    list.append(row);
+  }
+  const memos = $("memos");
+  memos.replaceChildren();
+  if (!rank) memos.append("인가 후 회람 문서가 도착합니다.");
+  for (const entry of ranks.slice(0, level).reverse()) {
+    memos.append(el("strong", "", `${entry.grade}급 ／ ${entry.duty}`), el("p", "", entry.memo));
+  }
+}
+
+function resume(from: number, now: number): void {
+  const before = new Set(getAvailableUpgrades(state, content).map((u) => u.id));
+  const report = settle(state, content, from, now, Math.random);
+  lastTickAt = now;
+  archiveDirty = true;
+  save("auto");
+  if (report.seconds < 60 || !report.amount) return;
+  const stats = $("report-stats");
+  stats.replaceChildren();
+  const changes = getAvailableUpgrades(state, content).filter((u) => !before.has(u.id));
+  const rows = [
+    ["부재 시간", formatDuration(report.seconds)],
+    ["처리 기록", report.amount.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + unit],
+    ["편철 문서", report.issued + "부"],
+    ["신규 발견", report.discoveries.length + "종"],
+    ["신규 개선안", changes.length + "건"],
+    ["취득 인가점", report.gained + "점"],
+  ];
+  for (const [label, value] of rows) stats.append(el("dt", "", label), el("dd", "", value));
+  const notes = $("report-notes");
+  notes.replaceChildren(el("strong", "", "인계 사항"), el("p", "", report.note));
+  if (report.gained) notes.append(el("p", "", `${ranks[earnedPoints(state) - 1].grade}급 인가 승인. 내부 회람을 확인하십시오.`));
+  if (changes.length) notes.append(el("p", "", changes.map((u) => u.name).join(" · ")));
+  if (report.discoveries.length) notes.append(el("p", "muted", report.discoveries.join(" · ")));
+  const dialog = $("handover") as HTMLDialogElement;
+  if (!dialog.open) dialog.showModal();
+}
+
 // ---------- 통계 ----------
 
 function renderStats(): void {
@@ -458,7 +552,8 @@ $("reset-button").addEventListener("click", () => {
     pushSystemMessage("저장 데이터를 지우지 못했습니다.", "warn");
     return;
   }
-  state = createInitialState(content, Date.now());
+  lastTickAt = Date.now();
+  state = createInitialState(content, lastTickAt);
   selectedDocumentId = null;
   archiveDirty = true;
   renderedUpgradeKey = "";
@@ -471,14 +566,28 @@ $("reset-button").addEventListener("click", () => {
   render();
 });
 
-window.addEventListener("pagehide", () => save("exit"));
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") save("exit");
-});
+let suspended = false;
+function suspend(): void {
+  if (suspended) return;
+  advance();
+  save("exit");
+  suspended = true;
+}
+
+function wake(): void {
+  if (!suspended || document.hidden) return;
+  suspended = false;
+  resume(lastTickAt, Date.now());
+  render();
+}
+window.addEventListener("pagehide", suspend);
+window.addEventListener("pageshow", wake);
+document.addEventListener("visibilitychange", () => document.hidden ? suspend() : wake());
 
 // ---------- 시작 ----------
 
 function render(): void {
+  renderClearance();
   renderWorkArea();
   renderStatusBoard();
   renderFacilities();
@@ -489,6 +598,7 @@ function render(): void {
 
 const warning = $("warning");
 if (loadResult.status === "loaded") {
+  resume(loadResult.savedAt, lastTickAt);
   pushSystemMessage("ARC 업무 단말에 다시 접속했습니다. 이전 업무 기록을 불러왔습니다.");
 } else if (loadResult.status === "new") {
   pushSystemMessage("ARC 업무 단말에 접속했습니다. [기록 작성] 버튼으로 업무를 시작하십시오.");
@@ -502,16 +612,27 @@ if (loadResult.status === "loaded") {
   pushSystemMessage("저장 기능이 중지되었습니다.", "warn");
 }
 
-let lastTickAt = Date.now();
-setInterval(() => {
+function advance(): void {
   const now = Date.now();
   const seconds = (now - lastTickAt) / 1000;
-  lastTickAt = now;
-  handleDocument(tick(state, content, seconds, now, Math.random));
+  if (seconds >= 1) {
+    resume(lastTickAt, now);
+  } else {
+    lastTickAt = now;
+    handleDocument(tick(state, content, seconds, now, Math.random));
+  }
+}
+
+setInterval(() => {
+  if (suspended) return;
+  advance();
   render();
 }, config.tickIntervalMs);
 
-setInterval(() => save("auto"), config.autosaveIntervalMs);
+setInterval(() => {
+  if (!suspended) save("auto");
+}, config.autosaveIntervalMs);
 
+if (document.hidden) suspend();
 render();
 showNextTicker();

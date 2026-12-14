@@ -36,6 +36,7 @@ export interface FacilityDef {
   id: string;
   name: string;
   description: string;
+  unlockAt?: number;
   baseCost: number;
   costMultiplier: number;
   baseProduction: number;
@@ -95,7 +96,6 @@ export interface GameConfig {
   archiveBonusPerDocument: number;
   autosaveIntervalMs: number;
   tickIntervalMs: number;
-  maxTickSeconds: number;
   feedLimit: number;
   /** 전광판에 밀려 있는 문구가 이보다 많으면 오래된 것부터 버립니다. */
   tickerQueueLimit: number;
@@ -132,6 +132,7 @@ export interface GameState {
   lastDocumentAt: number;
   facilities: Record<string, number>;
   upgrades: string[];
+  permits: string[];
   discovered: Record<string, DiscoveryRecord>;
   createdAt: number;
 }

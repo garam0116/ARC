@@ -9,8 +9,9 @@
   <body>
     <header class="top">
       <div>
-        <h1>ARC <span class="muted">· 국립기록보관소</span></h1>
-        <p class="muted small">기록처리과 임시 담당관 업무 단말</p>
+        <h1>ARC <span class="muted" id="agency">· 국립기록보관소</span></h1>
+        <div id="agency-en" class="small muted">Archives and Records Center</div>
+        <p class="muted small">기록처리과 임시 담당관 · <span id="grade"></span></p>
       </div>
       <p class="slogan">기록되지 않은 것은 존재하지 않는다.</p>
     </header>
@@ -48,14 +49,16 @@
       <section class="panel side">
         <nav class="tabs" role="tablist">
           <button type="button" role="tab" data-tab="facilities" aria-selected="true">시설</button>
-          <button type="button" role="tab" data-tab="upgrades">개선</button>
+          <button type="button" role="tab" data-tab="upgrades">개선<span id="upgrade-count"></span></button>
           <button type="button" role="tab" data-tab="archive">문서고</button>
+          <button type="button" role="tab" data-tab="clearance">인가<span id="points"></span></button>
           <button type="button" role="tab" data-tab="stats">통계</button>
           <button type="button" role="tab" data-tab="settings">설정</button>
         </nav>
 
         <div class="tab-panel" data-panel="facilities">
           <ul id="facility-list" class="item-list"></ul>
+          <p id="next-facility" class="small muted" hidden></p>
         </div>
 
         <div class="tab-panel" data-panel="upgrades" hidden>
@@ -81,6 +84,15 @@
           </div>
         </div>
 
+        <div class="tab-panel" data-panel="clearance" hidden>
+          <h2 id="rank-title"></h2>
+          <p class="small muted" id="next-rank"></p>
+          <p class="small">승급마다 인가점 1점을 받습니다. 부서 배정은 영구적이며 등급은 유지됩니다.</p>
+          <ul class="item-list" id="permits"></ul>
+          <h2>내부 회람</h2>
+          <div id="memos" class="small"></div>
+        </div>
+
         <div class="tab-panel" data-panel="stats" hidden>
           <dl id="stats" class="stats"></dl>
         </div>
@@ -99,6 +111,14 @@
       </section>
     </main>
 
+    <dialog id="handover" aria-labelledby="report-title">
+      <div class="small muted">ARC ／ 기록처리과　·　내부 회람</div>
+      <h2 id="report-title">업무 인계 보고서</h2>
+      <dl id="report-stats" class="stats"></dl>
+      <p class="small muted">자동 생산 효율 100% · 인정 시간 제한 없음</p>
+      <div id="report-notes" class="small"></div>
+      <form method="dialog"><button autofocus>인계 확인</button></form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

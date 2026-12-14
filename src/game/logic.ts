@@ -1,3 +1,4 @@
+import { bonus } from "./clearance";
 import type {
   Conditional,
   DocumentDef,
@@ -49,11 +50,11 @@ function purchasedUpgrades(state: GameState, content: GameContent): UpgradeDef[]
 /** 문서고 보너스: 발견한 문서 종류 수만큼 모든 생산량이 증가합니다. */
 export function getArchiveMultiplier(state: GameState, content: GameContent): number {
   const discoveredCount = Object.keys(state.discovered).length;
-  return 1 + discoveredCount * content.config.archiveBonusPerDocument;
+  return 1 + discoveredCount * (content.config.archiveBonusPerDocument + bonus(state, "preservation"));
 }
 
 export function getClickValue(state: GameState, content: GameContent): number {
-  let multiplier = 1;
+  let multiplier = 1 + bonus(state, "production");
   for (const upgrade of purchasedUpgrades(state, content)) {
     if (upgrade.effect.type === "clickMultiplier") multiplier *= upgrade.effect.value;
   }
@@ -67,7 +68,7 @@ export function getFacilityProduction(
   facility: FacilityDef,
 ): number {
   const owned = state.facilities[facility.id] ?? 0;
-  let multiplier = 1;
+  let multiplier = 1 + bonus(state, "production");
   for (const upgrade of purchasedUpgrades(state, content)) {
     const effect = upgrade.effect;
     if (effect.type === "autoMultiplier") multiplier *= effect.value;
@@ -75,7 +76,7 @@ export function getFacilityProduction(
       multiplier *= effect.value;
     }
   }
-  return owned * facility.baseProduction * multiplier * getArchiveMultiplier(state, content);
+  return owned * (1 + bonus(state, "automation")) * facility.baseProduction * multiplier * getArchiveMultiplier(state, content);
 }
 
 export function getProductionPerSecond(state: GameState, content: GameContent): number {
@@ -183,14 +184,14 @@ export function tick(
   now: number,
   rng: Rng,
 ): DocumentEvent | null {
-  const elapsed = Math.min(Math.max(seconds, 0), content.config.maxTickSeconds);
+  const elapsed = Math.max(seconds, 0);
   state.playTimeSeconds += elapsed;
   return produce(state, content, getProductionPerSecond(state, content) * elapsed, now, rng);
 }
 
 export function buyFacility(state: GameState, content: GameContent, facilityId: string): boolean {
   const facility = content.facilities.find((f) => f.id === facilityId);
-  if (!facility) return false;
+  if (!facility || state.totalProduced < (facility.unlockAt ?? 0)) return false;
   const owned = state.facilities[facilityId] ?? 0;
   const cost = getFacilityCost(facility, owned);
   if (state.resource < cost) return false;

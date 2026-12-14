@@ -29,7 +29,7 @@
     "id": "typing_room",
     "name": "타자실",
     "description": "타자수들이 정해진 서식에 맞춰 기록을 일정하게 생산합니다.",
-    "baseCost": 120,
+    "baseCost": 80,
     "costMultiplier": 1.15,
     "baseProduction": 4,
     "milestones": [
@@ -51,7 +51,7 @@
     "id": "printing_department",
     "name": "인쇄 부서",
     "description": "보고서와 공문을 대량으로 복제해 기록 수를 늘립니다.",
-    "baseCost": 1500,
+    "baseCost": 900,
     "costMultiplier": 1.15,
     "baseProduction": 30,
     "milestones": [
@@ -67,6 +67,32 @@
         "count": 25,
         "text": "인쇄 부서 25개 라인 가동. 청사 전력 사용량 보고서가 인쇄 부서 항목으로 시작됩니다."
       }
+    ]
+  },
+  {
+    "id": "repository",
+    "name": "문서 보관소",
+    "description": "이관받은 문서에 보존 번호를 붙여 색인 기록을 작성합니다.",
+    "unlockAt": 8000,
+    "baseCost": 6000,
+    "costMultiplier": 1.18,
+    "baseProduction": 150,
+    "milestones": [
+      { "count": 1, "text": "문서 보관소 개소. 첫 번째 서가에 보관소 설치 승인서를 배치했습니다." },
+      { "count": 5, "text": "제5보관소 개소. 서가 위치를 기록한 대장은 각 보관소 입구에 비치합니다." }
+    ]
+  },
+  {
+    "id": "central_server",
+    "name": "중앙 처리 서버",
+    "description": "부서별 접수 대장을 대조해 통합 기록을 생성합니다.",
+    "unlockAt": 85000,
+    "baseCost": 65000,
+    "costMultiplier": 1.22,
+    "baseProduction": 900,
+    "milestones": [
+      { "count": 1, "text": "중앙 처리 서버 접속 완료. 각 부서의 시계를 본청 표준시로 맞췄습니다." },
+      { "count": 5, "text": "중앙 처리 서버 5대 가동. 점검 시간에도 접수를 계속합니다." }
     ]
   }
 ]

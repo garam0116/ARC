@@ -13,6 +13,7 @@ export function createInitialState(content: GameContent, now: number): GameState
     lastDocumentAt: 0,
     facilities,
     upgrades: [],
+    permits: [],
     discovered: {},
     createdAt: now,
   };

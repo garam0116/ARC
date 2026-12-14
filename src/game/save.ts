@@ -1,10 +1,11 @@
+import { authorize } from "./clearance";
 import { getDocumentThreshold } from "./logic";
 import { createInitialState } from "./state";
 import type { DiscoveryRecord, GameContent, GameState } from "./types";
 
 export const SAVE_KEY = "arc-prototype-save";
 /** 저장 형식이 바뀌면 숫자를 올리고 parseSave에 변환 규칙을 추가합니다. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** localStorage와 같은 모양의 저장소. 테스트에서는 가짜 저장소를 넣습니다. */
 export interface KeyValueStorage {
@@ -13,11 +14,11 @@ export interface KeyValueStorage {
   removeItem(key: string): void;
 }
 
-export type ParseResult = { ok: true; state: GameState } | { ok: false; reason: string };
+export type ParseResult = { ok: true; savedAt: number; state: GameState } | { ok: false; reason: string };
 
 export type LoadResult =
   | { status: "new"; state: GameState }
-  | { status: "loaded"; state: GameState }
+  | { status: "loaded"; savedAt: number; state: GameState }
   /** 저장 데이터를 읽지 못해 원본을 백업 키에 복사한 뒤 새로 시작함 */
   | { status: "recovered"; state: GameState; reason: string; backupKey: string }
   /** 저장 데이터를 읽지도, 백업하지도 못함. 덮어쓰지 않도록 자동 저장을 꺼야 함 */
@@ -93,7 +94,13 @@ export function parseSave(raw: string, content: GameContent, now: number): Parse
     }
   }
 
-  return { ok: true, state };
+  if (data.version === 2 && Array.isArray(saved.permits)) {
+    for (const id of saved.permits) {
+      if (typeof id === "string") authorize(state, id);
+    }
+  }
+  const savedAt = nonNegative(data.savedAt, now);
+  return { ok: true, state, savedAt: savedAt > 0 ? Math.min(now, savedAt) : now };
 }
 
 export function loadGame(storage: KeyValueStorage, content: GameContent, now: number): LoadResult {
@@ -110,7 +117,7 @@ export function loadGame(storage: KeyValueStorage, content: GameContent, now: nu
   if (raw === null) return { status: "new", state: createInitialState(content, now) };
 
   const parsed = parseSave(raw, content, now);
-  if (parsed.ok) return { status: "loaded", state: parsed.state };
+  if (parsed.ok) return { status: "loaded", state: parsed.state, savedAt: parsed.savedAt };
 
   const backupKey = `${SAVE_KEY}-backup-${now}`;
   try {
