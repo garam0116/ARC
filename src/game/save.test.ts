@@ -1,3 +1,4 @@
+import { exportBackup, readBackup } from "./backup";
 import { describe, expect, it } from "vitest";
 import { content } from "./content";
 import { SAVE_KEY, watchSave, clearSave, loadGame, parseSave, saveGame, type KeyValueStorage } from "./save";
@@ -100,4 +101,27 @@ it("다른 탭에서 개편한 뒤에는 이전 탭이 덮어쓰거나 초기화
   expect(clearSave(stale)).toBe(false);
   expect(conflicts).toBe(2);
   expect(loadGame(shared, content, 4).state).toEqual(newer);
+});
+
+describe("파일 백업", () => {
+  it("전체 문서와 연구, 직전 개선안을 새 저장소에 복원한다", async () => {
+    const state = createInitialState(content, 1);
+    state.research = { continuity: 1, manual: 2 };
+    state.previousUpgrades = ["standard_form_revision"];
+    state.upgrades = [...state.previousUpgrades];
+    for (const doc of content.documents) {
+      state.discovered[doc.id] = { firstSeenAt: 1, lastSeenAt: 2, count: 3, favorite: true, unread: true };
+    }
+    const restored = await readBackup(await exportBackup(state, 3), content, 4);
+    const target = memoryStorage();
+    expect(saveGame(target, restored.state, restored.savedAt)).toBe(true);
+    expect(loadGame(target, content, 5)).toMatchObject({ status: "loaded", state, savedAt: 3 });
+  });
+
+  it("손상된 파일과 미래 시각의 백업은 거부한다", async () => {
+    const raw = await exportBackup(createInitialState(content, 1), 3);
+    await expect(readBackup(raw.replace("resource", "missing"), content, 4)).rejects.toThrow();
+    await expect(readBackup(raw, content, 2)).rejects.toThrow();
+    await expect(readBackup("{}", content, 4)).rejects.toThrow();
+  });
 });

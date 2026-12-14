@@ -6,7 +6,7 @@ import type { DiscoveryRecord, GameContent, GameState } from "./types";
 
 export const SAVE_KEY = "arc-prototype-save";
 /** 저장 형식이 바뀌면 숫자를 올리고 parseSave에 변환 규칙을 추가합니다. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** localStorage와 같은 모양의 저장소. 테스트에서는 가짜 저장소를 넣습니다. */
 export interface KeyValueStorage {
@@ -68,10 +68,13 @@ export function parseSave(raw: string, content: GameContent, now: number): Parse
     }
   }
 
-  if (Array.isArray(saved.upgrades)) {
-    const known = new Set(content.upgrades.map((u) => u.id));
-    state.upgrades = [...new Set(saved.upgrades)].filter(
-      (id): id is string => typeof id === "string" && known.has(id),
+  const knownUpgrades = new Set(content.upgrades.map((u) => u.id));
+  for (const key of ["upgrades", "previousUpgrades"] as const) {
+    if (key === "previousUpgrades" && data.version < 5) continue;
+    const ids = saved[key];
+    if (!Array.isArray(ids)) continue;
+    state[key] = [...new Set(ids)].filter(
+      (id): id is string => typeof id === "string" && knownUpgrades.has(id),
     );
   }
 
@@ -100,9 +103,10 @@ export function parseSave(raw: string, content: GameContent, now: number): Parse
     state.reforms = Math.floor(nonNegative(saved.reforms, 0));
     state.credits = Math.floor(nonNegative(saved.credits, 0));
     if (isRecord(saved.research)) {
-      for (const { id } of research) {
+      for (const { id, maxLevel } of research) {
+        if (id === "continuity" && data.version < 5) continue;
         const level = Math.floor(nonNegative(saved.research[id], 0));
-        if (level) state.research[id] = level;
+        if (level) state.research[id] = Math.min(level, maxLevel ?? Infinity);
       }
     }
   }

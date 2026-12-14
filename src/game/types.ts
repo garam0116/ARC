@@ -141,6 +141,7 @@ export interface GameState {
   lastDocumentAt: number;
   facilities: Record<string, number>;
   upgrades: string[];
+  previousUpgrades: string[];
   permits: string[];
   discovered: Record<string, DiscoveryRecord>;
   createdAt: number;

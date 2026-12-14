@@ -78,5 +78,133 @@
     "id": "tick_target",
     "text": "누적 접수 기록이 기관 목표치를 초과했습니다. 목표치는 상향 조정되었습니다.",
     "requires": { "totalProduced": 50000 }
+  },
+  {
+    "id": "tick_folio_00",
+    "text": "현관의 젖은 발판을 교체하고 있습니다. 안쪽 발판부터 밟아 주십시오."
+  },
+  {
+    "id": "tick_folio_01",
+    "text": "분실한 도장은 새 도장을 신청하기 전에 서랍 뒤쪽부터 확인하십시오."
+  },
+  {
+    "id": "tick_folio_02",
+    "text": "식당 식권은 앞면에 날짜가 찍힌 것부터 사용합니다."
+  },
+  {
+    "id": "tick_folio_03",
+    "text": "민원실 벽시계는 수리 중입니다. 대기 시간은 번호표 발급 시각을 기준으로 합니다."
+  },
+  {
+    "id": "tick_folio_04",
+    "text": "풀을 빌려 가신 분은 뚜껑도 함께 가져가십시오.",
+    "requires": {
+      "totalProduced": 60
+    }
+  },
+  {
+    "id": "tick_folio_05",
+    "text": "타자실 창문은 한 번에 한 쪽씩 여십시오. 원고가 섞입니다.",
+    "requires": {
+      "totalProduced": 150
+    }
+  },
+  {
+    "id": "tick_folio_06",
+    "text": "봉투를 다시 쓸 때에는 지난번 수신인의 이름을 두 줄로 지우십시오.",
+    "requires": {
+      "totalProduced": 500
+    }
+  },
+  {
+    "id": "tick_folio_07",
+    "text": "청사 사진 촬영은 화단 정비가 끝나는 대로 재개합니다.",
+    "requires": {
+      "totalProduced": 1200
+    }
+  },
+  {
+    "id": "tick_folio_08",
+    "text": "인쇄물을 식히는 선반에 개인 도시락을 올려놓지 마십시오.",
+    "requires": {
+      "totalProduced": 3000
+    }
+  },
+  {
+    "id": "tick_folio_09",
+    "text": "서고에서 종소리가 들리면 운반차가 지나갈 자리를 비워 주십시오.",
+    "requires": {
+      "totalProduced": 8000
+    }
+  },
+  {
+    "id": "tick_folio_10",
+    "text": "보존 상자의 손잡이 구멍을 분류표로 가리지 마십시오.",
+    "requires": {
+      "totalProduced": 18000
+    }
+  },
+  {
+    "id": "tick_folio_11",
+    "text": "열람실에서 발견한 책갈피는 원래 꽂혀 있던 쪽과 함께 신고하십시오.",
+    "requires": {
+      "totalProduced": 50000
+    }
+  },
+  {
+    "id": "tick_folio_12",
+    "text": "중앙 처리 서버 점검표는 전산실 밖에도 한 부 비치합니다.",
+    "requires": {
+      "totalProduced": 85000
+    }
+  },
+  {
+    "id": "tick_folio_13",
+    "text": "분소별 우편물은 행낭 색깔과 무관하게 꼬리표의 주소를 따릅니다.",
+    "requires": {
+      "totalProduced": 300000
+    }
+  },
+  {
+    "id": "tick_folio_14",
+    "text": "권역 도면은 넓은 회의실에서 펴 보십시오. 복도 통행에 지장이 있습니다.",
+    "requires": {
+      "totalProduced": 1500000
+    }
+  },
+  {
+    "id": "tick_folio_15",
+    "text": "오늘 마감분의 마지막 상자에는 흰 끈을 한 번 더 두릅니다.",
+    "requires": {
+      "totalProduced": 10000000
+    }
+  },
+  {
+    "id": "tick_folio_16",
+    "text": "조직 개편 전에는 시행 중인 개선안 목록을 확인하십시오.",
+    "requires": {
+      "totalProduced": 50000000
+    }
+  },
+  {
+    "id": "tick_folio_17",
+    "text": "당직 교대 시 인수인계에 사용한 자는 서무계에 돌려주십시오.",
+    "requires": {
+      "totalProduced": 100000000
+    }
+  },
+  {
+    "id": "tick_folio_18",
+    "text": "폐쇄된 분소로 보내는 회람은 본청에서 수령합니다.",
+    "requires": {
+      "totalProduced": 1000000000
+    }
+  },
+  {
+    "id": "tick_folio_19",
+    "text": "총목록 제본용 천의 색상 견본을 보존층 입구에 게시했습니다.",
+    "requires": {
+      "totalProduced": 10000000000
+    }
   }
 ]

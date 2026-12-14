@@ -117,3 +117,44 @@ it("인계분·미열람·즐겨찾기가 개편과 저장을 거쳐 유지되�
   recordDiscovery(parsed.state, content.documents.find(doc => doc.id === id)!, 60004);
   expect(entry.unread).toBeUndefined();
 });
+
+it("개편 후 재접속해 승계를 연구하면 직전 개선안만 중복 없이 무료로 복원한다", () => {
+  const state = fresh();
+  state.totalProduced = threshold;
+  state.upgrades = ["standard_form_revision", "district_1"];
+  const next = reform(state, content, 1)!;
+  const parsed = parseSave(serializeState(next, 2), content, 3);
+  if (!parsed.ok) throw Error(parsed.reason);
+  const active = parsed.state;
+  active.resource = 91;
+  active.upgrades = ["standard_form_revision", "pen_distribution"];
+  expect(study(active, "continuity")).toBe(true);
+  expect(active.credits).toBe(0);
+  expect(active.resource).toBe(91);
+  expect(active.upgrades).toEqual(["standard_form_revision", "pen_distribution", "district_1"]);
+  active.totalProduced = 4 * threshold;
+  const again = reform(active, content, 4)!;
+  expect(study(again, "continuity")).toBe(false);
+  expect(again.credits).toBe(2);
+  expect(again.upgrades).toEqual(active.upgrades);
+  expect(again.facilities).toEqual(fresh().facilities);
+  expect(settle(again, content, 4000, 5000, () => 0).amount).toBe(getCopyRate(active, content));
+  expect(parseSave(serializeState(again, 5), content, 6)).toMatchObject({ state: again });
+});
+
+it("승계 연구 전에는 가장 최근 한 회차만 보관하고 구버전의 기록을 추측하지 않는다", () => {
+  const old = parseSave(JSON.stringify({ version: 4, state: {
+    reforms: 2, credits: 1, upgrades: ["standard_form_revision"], research: { manual: 1 },
+  }}), content, 1);
+  if (!old.ok) throw Error(old.reason);
+  expect(old.state.previousUpgrades).toEqual([]);
+  old.state.totalProduced = threshold;
+  const next = reform(old.state, content, 2)!;
+  expect(next.previousUpgrades).toEqual(["standard_form_revision"]);
+  next.upgrades = ["pen_distribution"];
+  next.totalProduced = threshold;
+  const last = reform(next, content, 3)!;
+  expect(study(last, "continuity")).toBe(true);
+  expect(last.upgrades).toEqual(["pen_distribution"]);
+  expect(last.research.manual).toBe(1);
+});
