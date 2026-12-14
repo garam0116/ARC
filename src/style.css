@@ -23,7 +23,7 @@ h2,
 h3,
 strong,
 .resource-amount,
-.write-button,
+.copy-rate,
 .tabs button[aria-selected="true"] {
   font-family: "Galmuri11", "Galmuri14", sans-serif;
   font-weight: 700;
@@ -291,19 +291,15 @@ h2 {
 .action {
   width: max(300px, 26%);
 }
-.write-button {
+.copy-rate {
   width: 100%;
   padding: 14px;
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--ink);
-  margin: 0 0 var(--gap);
-  font-size: 18px;
-  box-shadow: 0 4px #925932;
-  border-top: 2px solid #ffda9b;
-}
-.write-button:hover {
-  filter: brightness(1.08);
+  color: var(--accent);
+  text-align: center;
+  background: #1a2021;
+  border: 1px solid #65513d;
+  margin-bottom: var(--gap);
+  font-size: 17px;
 }
 .progress {
   background: #474b49;
@@ -321,9 +317,6 @@ h2 {
   max-width: 35%;
 }
 
-.write-button:active {
-  transform: translateY(1px);
-}
 
 .progress-bar {
   height: 100%;
@@ -808,7 +801,7 @@ h2:after {
   h1 { font-size: 19px; }
   .ticker { height: 28px; font-size: 14px; line-height: 22px; }
   .bulletin strong { padding: 0 8px; }
-  .write-button { padding: 8px 2px; }
+  .copy-rate { padding: 8px 2px; }
   .resource-amount { font-size: 36px; }
   .tabs button { font-size: 14px; }
   .facility-icon { width: 44px; height: 44px; padding: 3px; }
@@ -824,7 +817,7 @@ h2:after {
   .readout { max-width: 48%; }
   .action { width: min(49%, 300px); }
   .progress-label { font-size: 13px; }
-  .write-button { font-size: 16px; }
+  .copy-rate { font-size: 16px; }
   .desk { max-width: min(100%, 65dvh); }
 }
 @media (max-width: 600px) {
@@ -836,7 +829,7 @@ h2:after {
   .console { min-height: clamp(110px, 19dvh, 180px); align-items: end; }
   .scene:before { background: linear-gradient(transparent, #101314ef 65%); }
   .resource-amount { font-size: clamp(21px, 6vw, 32px); }
-  .write-button { font-size: 14px; }
+  .copy-rate { font-size: 14px; }
   .progress-label { justify-content: space-between; font-size: 0; }
   .progress-label:before { content: "편철"; font-size: 12px; }
   #doc-progress-text { font-size: 12px; }
@@ -855,7 +848,7 @@ h2:after {
   .resource-amount { font-size: 20px; }
   #production-rate { font-size: 12px; }
   .action { width: 50%; }
-  .write-button { padding: 3px; margin-bottom: 4px; font-size: 14px; }
+  .copy-rate { padding: 3px; margin-bottom: 4px; font-size: 14px; }
   .progress { height: 4px; }
   .tabs button { min-height: 30px; font-size: 12px; }
   .pane .item, .pane .small, .pane .owned { font-size: 12px; line-height: 1.3; }
@@ -890,4 +883,20 @@ h2:after {
 #archive-pages .tab-panel {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+#archive-search {
+  min-width: 0;
+  flex: 1 1 135px;
+  color: var(--text);
+  background: #161b1b;
+  border: 1px solid var(--line);
+  padding: 6px;
+  font: inherit;
+}
+.doc-actions { break-inside: avoid; display: flex; flex-wrap: wrap; gap: 6px; }
+.archive-item .tag { margin-left: 6px; }
+@media (max-height: 440px), (max-width: 400px) {
+  .archive-toolbar:not([hidden]) { gap: 4px; }
+  .archive-toolbar select, #archive-search, .doc-actions button { padding: 3px; font-size: 13px; }
 }

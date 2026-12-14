@@ -6,7 +6,7 @@ import type { DiscoveryRecord, GameContent, GameState } from "./types";
 
 export const SAVE_KEY = "arc-prototype-save";
 /** 저장 형식이 바뀌면 숫자를 올리고 parseSave에 변환 규칙을 추가합니다. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** localStorage와 같은 모양의 저장소. 테스트에서는 가짜 저장소를 넣습니다. */
 export interface KeyValueStorage {
@@ -87,11 +87,16 @@ export function parseSave(raw: string, content: GameContent, now: number): Parse
         lastSeenAt: Math.max(nonNegative(record.lastSeenAt, firstSeenAt), firstSeenAt),
         count,
       };
+      if (data.version >= 4) {
+        for (const key of ["unread", "favorite", "inReport"] as const) {
+          if (record[key] === true) entry[key] = true;
+        }
+      }
       state.discovered[id] = entry;
     }
   }
 
-  if (data.version === 3) {
+  if (data.version >= 3) {
     state.reforms = Math.floor(nonNegative(saved.reforms, 0));
     state.credits = Math.floor(nonNegative(saved.credits, 0));
     if (isRecord(saved.research)) {
@@ -155,4 +160,32 @@ export function clearSave(storage: KeyValueStorage): boolean {
   } catch {
     return false;
   }
+}
+
+/** 다른 탭이 마지막으로 읽은 저장본을 변경했으면 덮어쓰기와 삭제를 중단한다. */
+export function watchSave(storage: KeyValueStorage, onConflict: () => void): KeyValueStorage {
+  let snapshot: string | null = null;
+  function check(key: string): void {
+    if (key === SAVE_KEY && storage.getItem(key) !== snapshot) {
+      onConflict();
+      throw new Error("Save changed in another tab");
+    }
+  }
+  return {
+    getItem(key) {
+      const value = storage.getItem(key);
+      if (key === SAVE_KEY) snapshot = value;
+      return value;
+    },
+    setItem(key, value) {
+      check(key);
+      storage.setItem(key, value);
+      if (key === SAVE_KEY) snapshot = value;
+    },
+    removeItem(key) {
+      check(key);
+      storage.removeItem(key);
+      if (key === SAVE_KEY) snapshot = null;
+    },
+  };
 }

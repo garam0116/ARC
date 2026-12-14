@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { authorize, earnedPoints, handoverNote, points, ranks } from "./clearance";
 import { content } from "./content";
-import { getArchiveMultiplier, getClickValue, getProductionPerSecond } from "./logic";
+import { getArchiveMultiplier, getCopyRate, getProductionPerSecond } from "./logic";
 import { settle } from "./offline";
 import { parseSave, serializeState } from "./save";
 import { createInitialState } from "./state";
@@ -27,7 +27,7 @@ it("장기 부재에 시간 제한이 없고 동일한 생산 배율이 적용�
 
 it("편철 간격과 발견 보너스가 부재 중에도 즉시 적용된다", () => {
   const state = fresh();
-  state.facilities.handwriting_desk = 8;
+  state.facilities.handwriting_desk = 6;
   const report = settle(state, content, start, start + 9000, fixed);
   expect(report.issued).toBe(2);
   expect(report.discoveries).toHaveLength(1);
@@ -44,7 +44,7 @@ it("짧은 부재도 반영하고 다시 읽을 때 중복 지급하지 않는�
   const saved = parseSave(serializeState(state, now), content, now);
   if (!saved.ok) throw new Error(saved.reason);
   expect(settle(saved.state, content, saved.savedAt, now, fixed).amount).toBe(0);
-  expect(saved.state.resource).toBe(0.25);
+  expect(saved.state.resource).toBe(0.75);
 });
 
 it("구버전 누적 실적을 인정하고 잘못된 저장 시각으로 생산하지 않는다", () => {
@@ -72,8 +72,8 @@ it("승급으로 받은 점수만 지출하고 인가와 배정 효과를 복원
   expect(authorize(state, "preservation")).toBe(true);
   expect(points(state)).toBe(0);
   expect(earnedPoints(state)).toBe(5);
-  expect(getClickValue(state, content)).toBe(1.25);
-  expect(getProductionPerSecond(state, content)).toBe(1.875);
+  expect(getCopyRate(state, content)).toBe(1.25);
+  expect(getProductionPerSecond(state, content)).toBe(3.125);
   state.discovered.admin_001 = { firstSeenAt: start, lastSeenAt: start, count: 1 };
   expect(getArchiveMultiplier(state, content)).toBe(1.02);
   const saved = parseSave(serializeState(state, start), content, start);

@@ -7,11 +7,12 @@ import { content } from "./game/content";
 import {
   buyFacility,
   buyUpgrade,
-  clickProduce,
   crossedMilestones,
+  copyShare,
   getArchiveMultiplier,
+  meetsRequirement,
   getAvailableUpgrades,
-  getClickValue,
+  getCopyRate,
   getDocumentThreshold,
   quoteFacility,
   type Quantity,
@@ -22,7 +23,7 @@ import {
   tick,
   type DocumentEvent,
 } from "./game/logic";
-import { clearSave, loadGame, saveGame, type KeyValueStorage } from "./game/save";
+import { clearSave, loadGame, saveGame, watchSave, type KeyValueStorage } from "./game/save";
 import { createInitialState } from "./game/state";
 import type { CategoryId, DocumentDef, RarityId } from "./game/types";
 import { formatDateTime, formatDuration, formatNumber, formatTime } from "./ui/format";
@@ -61,7 +62,11 @@ function getStorage(): KeyValueStorage {
   }
 }
 
-const storage = getStorage();
+const storage = watchSave(getStorage(), () => {
+  savingEnabled = false;
+  $("warning").hidden = false;
+  $("warning").textContent = "다른 탭의 진행을 보호하기 위해 이 탭의 저장을 중지했습니다. 다른 탭을 닫고 새로고침하십시오.";
+});
 let lastTickAt = Date.now();
 const loadResult = loadGame(storage, content, lastTickAt);
 let state = loadResult.state;
@@ -88,10 +93,10 @@ function pushSystemMessage(message: string, tone: Tone = "normal"): HTMLLIElemen
 
 function openInArchive(documentId: string): void {
   archiveFilter.value = "all";
-  selectedDocumentId = documentId;
+  archiveView.value = "recent";
+  archiveSearch.value = "";
   showTab("archive");
-  renderArchive();
-  showDetail(true);
+  readDocument(documentId);
 }
 
 function rarityLabel(doc: DocumentDef): string {
@@ -308,16 +313,11 @@ for (const node of document.querySelectorAll("[data-resource-name]")) {
   node.textContent = config.resource.name;
 }
 
-$("write-button").addEventListener("click", () => {
-  handleDocument(clickProduce(state, content, Date.now(), Math.random));
-  render();
-});
-
 function renderWorkArea(): void {
   $("resource-amount").textContent = `${formatNumber(state.resource)}${unit}`;
   const rate = getProductionPerSecond(state, content);
   $("production-rate").textContent = `초당 ${formatNumber(rate, true)}${unit}`;
-  $("click-value").textContent = `(+${formatNumber(getClickValue(state, content), true)}${unit})`;
+  $("copy-rate").textContent = `초당 ${formatNumber(getCopyRate(state, content), true)}${unit}`;
   const threshold = getDocumentThreshold(state, content, rate);
   const progress = Math.min(state.documentProgress / threshold, 1);
   $("doc-progress-bar").style.width = `${progress * 100}%`;
@@ -406,15 +406,16 @@ function renderFacilities(): void {
     }
     const owned = state.facilities[facility.id] ?? 0;
     const total = getFacilityProduction(state, content, facility);
+    const perUnit = getFacilityProduction(state, content, facility, 1) * (1 + copyShare(state, content));
     row.owned.textContent = `보유 ${owned}`;
-    row.production.textContent = `1개당 기본 초당 ${formatNumber(facility.baseProduction, true)}${unit} · 현재 합계 초당 ${formatNumber(total, true)}${unit}`;
+    row.production.textContent = `추가 설치 시 초당 +${formatNumber(perUnit, true)}${unit}/대 · 시설 합계 초당 ${formatNumber(total, true)}${unit}`;
     for (const [quantity, button] of row.buttons) {
       const { cost, count } = quoteFacility(state, facility, quantity);
       const label = quantity === "max" ? `최대 ${count}` : `+${count}`;
-      const text = label + "\n" + (count ? formatNumber(cost) + unit : "—");
+      const text = label + "\n" + (count ? formatNumber(cost) + unit + "\n+" + formatNumber(count * perUnit, true) + "건/초" : "—");
       if (button.textContent !== text) {
         button.textContent = text;
-        button.title = `${facility.name} ${count}개 설치 · 합계 ${cost.toLocaleString("ko-KR")}건`;
+        button.title = `${facility.name} ${count}개 설치 · 합계 ${cost.toLocaleString("ko-KR")}건 · 초당 +${formatNumber(count * perUnit, true)}건`;
       }
       button.disabled = !count || state.resource < cost;
     }
@@ -481,7 +482,6 @@ function showDetail(open: boolean): void {
   $("archive-list").hidden = open;
   $("archive-detail").hidden = !open;
   $("back-list").hidden = !open;
-  if (open) listPage = archivePages.current();
   archivePages.fit();
   archivePages.go(open ? 0 : listPage);
 }
@@ -493,36 +493,64 @@ archiveFilter.append(new Option("전체", "all"));
 for (const [id, label] of Object.entries(config.categories)) {
   archiveFilter.append(new Option(label, id));
 }
-archiveFilter.addEventListener("change", () => {
+const archiveView = $("archive-view") as HTMLSelectElement;
+const archiveSearch = $("archive-search") as HTMLInputElement;
+function refreshList(): void {
   listPage = 0;
   renderArchive();
   showDetail(false);
-});
+}
+archiveFilter.onchange = archiveView.onchange = archiveSearch.oninput = refreshList;
+
+function readDocument(id: string): void {
+  const record = state.discovered[id];
+  if (!record) return;
+  if (!$("archive-list").hidden) listPage = archivePages.current();
+  selectedDocumentId = id;
+  if (record.unread) {
+    delete record.unread;
+    save("auto");
+  }
+  showDetail(true);
+  renderArchive();
+  archivePages.go(0);
+}
 
 function renderArchive(): void {
   const filter = archiveFilter.value;
-  const inCategory = content.documents.filter((d) => filter === "all" || d.category === filter);
-  const found = inCategory.filter((d) => state.discovered[d.id]);
+  const mode = archiveView.value;
+  const query = archiveSearch.value.trim().toLowerCase();
+  const inCategory = content.documents.filter(d => filter === "all" || d.category === filter);
+  const found = inCategory.filter(d => state.discovered[d.id]);
+  const visible = found.filter(d => {
+    const r = state.discovered[d.id];
+    if (mode === "unread" && !r.unread) return false;
+    if (mode === "favorite" && !r.favorite) return false;
+    if (mode === "report" && !r.inReport) return false;
+    return (d.title + " " + d.text).toLowerCase().includes(query);
+  });
+  if (mode !== "catalog") {
+    visible.sort((a, b) => state.discovered[b.id].firstSeenAt - state.discovered[a.id].firstSeenAt);
+  }
+  const unread = found.filter(d => state.discovered[d.id].unread);
   $("archive-summary").textContent =
-    `발견 ${found.length} / ${inCategory.length}종 · 미발견 ${inCategory.length - found.length}종`;
+    `발견 ${found.length}/${inCategory.length} · 미열람 ${unread.length} · 표시 ${visible.length}`;
 
   const list = $("archive-list");
   list.replaceChildren();
-  for (const doc of found) {
+  for (const doc of visible) {
     const item = el("li", `archive-item rarity-${doc.rarity}`);
     if (doc.id === selectedDocumentId) item.classList.add("selected");
-    const button = el("button", "", doc.title);
+    const entry = state.discovered[doc.id];
+    const button = el("button", "", (entry.favorite ? "★ " : "") + doc.title);
+    if (entry.unread) button.append(el("span", "tag new", "미열람"));
     button.type = "button";
     button.append(el("span", "small muted", ` · ${rarityLabel(doc)}`));
-    button.addEventListener("click", () => {
-      selectedDocumentId = doc.id;
-      renderArchive();
-      showDetail(true);
-    });
+    button.onclick = () => readDocument(doc.id);
     item.append(button);
     list.append(item);
   }
-  if (found.length === 0) list.append(el("li", "muted small", "아직 편철된 문서가 없습니다."));
+  if (!visible.length) list.append(el("li", "muted small", found.length ? "조건에 맞는 문서가 없습니다." : "아직 편철된 문서가 없습니다."));
 
   const detail = $("archive-detail");
   const selected = content.documents.find((d) => d.id === selectedDocumentId);
@@ -538,10 +566,33 @@ function renderArchive(): void {
       ["편철 횟수", `${record.count}회`],
     ];
     for (const [label, value] of rows) meta.append(el("dt", "", label), el("dd", "", value));
-    detail.replaceChildren(el("h3", "", selected.title), el("p", "doc-body", selected.text), meta);
+    const actions = el("div", "doc-actions");
+    const star = el("button", "", record.favorite ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기");
+    star.onclick = () => {
+      if (record.favorite) delete record.favorite;
+      else record.favorite = true;
+      save("auto");
+      renderArchive();
+    };
+    actions.append(star);
+    const next = visible.find(doc => state.discovered[doc.id].unread);
+    if (next) {
+      const button = el("button", "", "다음 미열람 ›");
+      button.onclick = () => readDocument(next.id);
+      actions.append(button);
+    }
+    for (const doc of content.documents) {
+      if (!state.discovered[doc.id]) continue;
+      if (selected.requires?.document !== doc.id && doc.requires?.document !== selected.id) continue;
+      const link = el("button", "", "관련 문서 · " + doc.title);
+      link.onclick = () => readDocument(doc.id);
+      actions.append(link);
+    }
+    detail.replaceChildren(el("h3", "", selected.title), el("p", "doc-body", selected.text), actions, meta);
   } else {
     detail.replaceChildren(el("p", "muted", "목록에서 문서를 선택하십시오."));
   }
+  renderOfficeNote();
   archiveDirty = false;
   archivePages.fit();
 }
@@ -569,6 +620,25 @@ const officeItems = content.facilities.flatMap(({ id, name }) => {
   $("inventory").append(label);
   return [{ id, name, image, label, status }];
 });
+
+// 집무실 연출은 화면에만 표시하며 생산과 추첨의 난수를 소비하지 않는다.
+const effects = $("office-effects") as HTMLInputElement;
+const preference = "arc-office-effects";
+try { effects.checked = storage.getItem(preference) !== "off"; } catch { /* 저장 차단 */ }
+effects.onchange = () => {
+  try { storage.setItem(preference, effects.checked ? "on" : "off"); } catch { /* 이번 접속만 적용 */ }
+  renderOfficeNote();
+};
+
+function renderOfficeNote(): void {
+  const history = $("office-history");
+  history.hidden = !state.reforms;
+  history.textContent = `개편 ${state.reforms}회 · 명패는 유지되며 비품은 시설을 다시 설치하면 돌아옵니다.`;
+  const slip = $("office-slip");
+  const note = content.documents.find(doc => doc.officeNote && state.discovered[doc.id])?.officeNote;
+  slip.hidden = !effects.checked || !note;
+  slip.textContent = effects.checked ? note ?? "" : "";
+}
 
 function renderOffice(): void {
   for (const { id, name, image, label, status } of officeItems) {
@@ -665,7 +735,21 @@ function resume(from: number, now: number): void {
   notes.replaceChildren(el("strong", "", "인계 사항"), el("p", "", report.note));
   if (report.gained) notes.append(el("p", "", `${ranks[earnedPoints(state) - 1].grade}급 인가 승인. 내부 회람을 확인하십시오.`));
   if (changes.length) notes.append(el("p", "", changes.map((u) => u.name).join(" · ")));
-  if (report.discoveries.length) notes.append(el("p", "muted", report.discoveries.join(" · ")));
+  if (report.newIds.length) {
+    const review = el("button", "", `신규 문서 ${report.newIds.length}종 모아 보기`);
+    review.onclick = () => {
+      handover.close();
+      const batch = new Set(report.newIds);
+      const remaining = notices.filter(doc => !batch.has(doc.id));
+      notices.splice(0, notices.length, ...remaining);
+      archiveFilter.value = "all";
+      archiveSearch.value = "";
+      archiveView.value = "report";
+      showTab("archive");
+      refreshList();
+    };
+    notes.append(review, el("p", "muted", report.discoveries.join(" · ")));
+  }
   if (!handover.open) handover.showModal();
   $("report").scrollTop = 0;
   showNotice();
@@ -690,7 +774,22 @@ const projects = research.map(project => {
   return { project, name, button };
 });
 
+$("read-memo").onclick = () => {
+  showTab("clearance");
+  $("memos").scrollIntoView({ block: "nearest" });
+};
+
 function renderReform(): void {
+  $("read-memo").hidden = earnedPoints(state) < ranks.length;
+  const next = content.documents
+    .filter(doc => !state.discovered[doc.id] && meetsRequirement(state, { ...doc.requires, totalProduced: 0 }))
+    .map(doc => doc.requires?.totalProduced ?? 0)
+    .filter(at => at > state.totalProduced)
+    .sort((a, b) => a - b);
+  const count = next.filter(at => at === next[0]).length;
+  $("next-document").textContent = count
+    ? `회차 누적 ${formatNumber(next[0])}건부터 새 문서 ${count}종 추첨 · 개편 시 누적 실적은 다시 시작합니다.`
+    : "누적 실적으로 열리는 다음 문서가 없습니다.";
   const gain = reward(state);
   const target = threshold * (gain + 1) ** 2;
   $("reward").textContent = gain ? ` (+${gain})` : "";
@@ -732,7 +831,7 @@ function renderStats(): void {
     [`보유 ${config.resource.name}`, `${formatNumber(state.resource)}${unit}`],
     [`이번 회차 생산 ${config.resource.name}`, `${formatNumber(state.totalProduced)}${unit}`],
     ["초당 생산량", `${formatNumber(getProductionPerSecond(state, content), true)}${unit}`],
-    ["직접 작성 횟수", `${formatNumber(state.clicks)}회`],
+    ["자동 필사 (총 생산에 포함)", `초당 ${formatNumber(getCopyRate(state, content), true)}건`],
     ["플레이 시간", formatDuration(state.playTimeSeconds)],
     ["이번 회차 편철", `${formatNumber(state.documentsIssued)}부`],
     ["발견한 문서 종류", `${discoveredCount} / ${content.documents.length}종`],
@@ -759,7 +858,7 @@ function save(reason: "auto" | "manual" | "exit"): void {
   if (saveGame(storage, state, now)) {
     $("last-saved").textContent = formatDateTime(now);
     if (reason === "manual") pushSystemMessage("업무 기록이 저장되었습니다.");
-  } else if (reason !== "exit") {
+  } else if (savingEnabled && reason !== "exit") {
     pushSystemMessage("저장에 실패했습니다. 브라우저 저장 공간을 확인하십시오.", "warn");
   }
 }
@@ -789,6 +888,9 @@ $("reset-button").addEventListener("click", () => {
 });
 
 function clearRoundView(): void {
+  archiveView.value = "recent";
+  archiveFilter.value = "all";
+  archiveSearch.value = "";
   selectedDocumentId = null;
   archiveDirty = true;
   renderedUpgradeKey = null;
@@ -837,7 +939,7 @@ if (loadResult.status === "loaded") {
   resume(loadResult.savedAt, lastTickAt);
   pushSystemMessage("ARC 업무 단말에 다시 접속했습니다. 이전 업무 기록을 불러왔습니다.");
 } else if (loadResult.status === "new") {
-  pushSystemMessage("ARC 업무 단말에 접속했습니다. [기록 작성] 버튼으로 업무를 시작하십시오.");
+  pushSystemMessage("ARC 업무 단말에 접속했습니다. 자동 필사를 시작합니다. 10건이 모이면 수기 기록대를 설치할 수 있습니다.");
 } else if (loadResult.status === "recovered") {
   warning.hidden = false;
   warning.textContent = `저장 데이터를 읽지 못해 새로 시작합니다. 사유: ${loadResult.reason} 기존 데이터는 브라우저 저장소의 "${loadResult.backupKey}" 항목에 보관했습니다.`;

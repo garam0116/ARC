@@ -49,9 +49,7 @@
           </div>
         </div>
         <div class="action">
-          <button id="write-button" class="write-button" type="button">
-            기록 작성 <span id="click-value">(+1건)</span>
-          </button>
+          <div class="copy-rate">자동 필사 <span id="copy-rate"></span></div>
 
           <div class="progress-label small muted">다음 문서 편철까지 <span id="doc-progress-text"></span></div>
           <div class="progress"><div class="progress-bar" id="doc-progress-bar"></div></div>
@@ -101,12 +99,16 @@
               <span id="nameplate"></span>
             </div>
             <p class="small" id="office-note"></p>
+            <p class="small muted" id="office-history" hidden></p>
+            <p class="small" id="office-slip" hidden></p>
             <ul class="inventory" id="inventory"></ul>
           </div>
           <div class="tab-panel" data-panel="reform" hidden>
             <h2>조직 개편</h2>
+            <button id="read-memo" hidden>1급 내부 회람 열기</button>
+            <p class="small" id="next-document"></p>
             <p id="reform-goal" class="small"></p>
-            <p class="small" id="rules">개편하면 보유 기록, 이번 회차 실적·클릭·편철 수, 시설과 개선안이 초기화됩니다. 문서고와 발견 이력, 인가 등급과 배정, 연구점과 영구 연구는 유지됩니다.</p>
+            <p class="small" id="rules">개편하면 보유 기록, 이번 회차 실적·편철 수, 시설과 개선안이 초기화됩니다. 문서고와 발견 이력, 인가 등급과 배정, 연구점과 영구 연구는 유지됩니다.</p>
             <button id="reform" type="button"></button>
             <h2 id="research-title"></h2>
             <ul class="item-list" id="research"></ul>
@@ -117,6 +119,7 @@
           </div>
 
           <div class="tab-panel" data-panel="settings" hidden>
+            <label class="small"><input type="checkbox" id="office-effects" checked> 집무실 이상 문구 표시</label>
             <p class="small">
               진행 상황은 이 브라우저에 <span id="autosave-seconds"></span>초마다 자동 저장됩니다. 브라우저 데이터를
               지우거나 다른 브라우저·기기에서 열면 진행 상황이 보이지 않습니다.
@@ -135,6 +138,14 @@
                 분류
                 <select id="archive-filter"></select>
               </label>
+              <select id="archive-view" aria-label="문서 모아 보기">
+                <option value="recent">최근 발견순</option>
+                <option value="unread">미열람</option>
+                <option value="favorite">즐겨찾기</option>
+                <option value="report">최근 인계분</option>
+                <option value="catalog">목록순</option>
+              </select>
+              <input type="search" id="archive-search" placeholder="제목·본문 검색" aria-label="문서 제목과 본문 검색">
               <span class="small muted" id="archive-summary"></span>
             </div>
             <div class="archive">

@@ -13,7 +13,7 @@ export type CategoryId =
 /** 업그레이드·문서가 등장하기 위한 조건. 모든 항목을 만족해야 합니다. */
 export interface Requirement {
   totalProduced?: number;
-  clicks?: number;
+  document?: string;
   facilities?: Record<string, number>;
   /** 모두 시행 중이어야 하는 개선안 ID 목록 */
   upgrades?: string[];
@@ -44,7 +44,7 @@ export interface FacilityDef {
 }
 
 export type UpgradeEffect =
-  | { type: "clickMultiplier"; value: number }
+  | { type: "copyMultiplier"; value: number }
   | { type: "autoMultiplier"; value: number }
   | { type: "facilityMultiplier"; facilityId: string; value: number };
 
@@ -67,6 +67,7 @@ export interface DocumentDef extends Conditional {
   text: string;
   /** 같은 희귀도 안에서의 상대 가중치. 생략하면 1입니다. */
   weight?: number;
+  officeNote?: string;
 }
 
 /** 전광판에 흘러가는 짧은 안내 문구. 수집 대상이 아닙니다. */
@@ -86,7 +87,8 @@ export interface StatusLineDef extends Conditional {
 
 export interface GameConfig {
   resource: { name: string; unit: string };
-  clickBaseValue: number;
+  baseCopyRate: number;
+  copySharePerLevel: number;
   documentThreshold: number;
   /** 문서가 1부 편철될 때마다 다음 편철 기준치에 곱해지는 배율 */
   documentThresholdGrowth: number;
@@ -116,6 +118,9 @@ export interface GameContent {
 }
 
 export interface DiscoveryRecord {
+  unread?: boolean;
+  favorite?: boolean;
+  inReport?: boolean;
   /** 최초 발견 시각 (Unix ms) */
   firstSeenAt: number;
   lastSeenAt: number;

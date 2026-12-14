@@ -2,9 +2,9 @@
   {
     "id": "standard_form_revision",
     "name": "표준 서식 개정",
-    "description": "직접 작성하는 기록이 2배가 됩니다.",
+    "description": "담당관 기본 필사량이 2배가 됩니다.",
     "cost": 30,
-    "effect": { "type": "clickMultiplier", "value": 2 },
+    "effect": { "type": "copyMultiplier", "value": 2 },
     "announcement": "개선안 시행 — 표준 서식 제4판 배포. 작성 항목이 11개에서 7개로 줄었습니다. 제3판 서식은 회수 후 보존 상자로 이관합니다.",
     "requires": { "totalProduced": 25 }
   },
@@ -29,11 +29,11 @@
   {
     "id": "double_approval_waiver",
     "name": "이중 결재 생략",
-    "description": "직접 작성하는 기록이 다시 2배가 됩니다.",
+    "description": "담당관 기본 필사량이 다시 2배가 됩니다.",
     "cost": 2000,
-    "effect": { "type": "clickMultiplier", "value": 2 },
+    "effect": { "type": "copyMultiplier", "value": 2 },
     "announcement": "개선안 시행 — 이중 결재 생략. 두 번째 결재란은 유지하되 서명하지 않습니다. 서명하지 않았다는 사실은 기록합니다.",
-    "requires": { "clicks": 200 }
+    "requires": { "totalProduced": 2000 }
   },
   {
     "id": "work_log_mandate",

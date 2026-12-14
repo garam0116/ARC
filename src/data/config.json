@@ -3,7 +3,8 @@
     "name": "기록",
     "unit": "건"
   },
-  "clickBaseValue": 1,
+  "baseCopyRate": 1,
+  "copySharePerLevel": 0.15,
   "documentThreshold": 10,
   "documentThresholdGrowth": 1.05,
   "documentMaxSeconds": 60,

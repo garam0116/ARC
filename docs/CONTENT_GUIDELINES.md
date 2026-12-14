@@ -136,6 +136,10 @@
 - 사용자의 실제 기기 오류나 보안 침해인 것처럼 오인시키는 기능 금지
 - 연출용 표시 상태와 실제 게임 상태 분리
 
+### 연계 문서
+
+원문 발견 후에만 후속 문서를 추첨합니다. 본문 열람을 강제하지 않으며 두 문서를 모두 발견하면 양방향으로 연결합니다. 선행 문서는 순환 참조하지 않습니다. `officeNote`는 발견 후 집무실에 표시하는 선택적 문구입니다. 설정에서 끌 수 있으며 추첨과 생산에는 영향을 주지 않습니다.
+
 ## 8. 초기 콘텐츠 제작 원칙
 
 초기에는 대량의 텍스트를 만들지 않습니다. 일반 문서 약 30~50개와 특수 문서 소수로 시작하는 방안은 테스트용 제안입니다.
@@ -178,13 +182,13 @@
 
 - `category`: `administrative`(일반 행정), `observation`(사회 관찰), `statistics`(정보·통계), `correction`(검열·정정), `security`(보안·기밀), `special`(특수 현상), `system`(시스템 로그), `anomalous`(이상 기록)
 - `weight`(선택): 같은 희귀도 안에서의 상대 빈도. 생략하면 1
-- `requires`(선택): `totalProduced`, `clicks`, `facilities`, `upgrades`(시행 중인 개선안 ID 목록) 조건. 생략하면 처음부터 등장
+- `requires`(선택): `totalProduced`, `document`(먼저 발견해야 할 문서 ID), `facilities`, `upgrades`(시행 중인 개선안 ID 목록) 조건. 생략하면 처음부터 등장
 - `expires`(선택): `requires`와 같은 형식. 모두 만족하면 더 이상 나오지 않습니다. 문서는 **이미 발견한 경우에만** 빠지므로, 초기 업무 환경을 묘사하는 문서(예: 개정 전 서식 공지)에 붙입니다.
 - 이상 기록(`anomalous`)에는 반드시 `requires` 조건을 붙여 초반에는 나오지 않게 합니다. `npm test`가 이를 검사합니다.
 
 ### 9.1 전광판·업무 현황판·시행 문구
 
 - `src/data/ticker.json`: 전광판에 흘러가는 짧은 안내 문구입니다. 수집 대상이 아니며, `requires`/`expires`로 진행 단계별 문구를 바꿉니다. 한 줄로 읽히도록 1~2문장으로 씁니다.
-- `src/data/status.json`: 업무 현황판의 고정 문구입니다. 자리표시자 `{totalProduced}`, `{perSecond}`, `{clicks}`, `{documentsIssued}`, `{discovered}`, `{documentTotal}`, `{archiveBonus}`, `{upgrades}`, `{resource}`, `{facility.<시설ID>}`(보유 수), `{rate.<시설ID>}`(초당 생산)를 쓸 수 있습니다. 모르는 이름은 `npm test`가 잡아냅니다.
+- `src/data/status.json`: 업무 현황판의 고정 문구입니다. 자리표시자 `{totalProduced}`, `{perSecond}`, `{documentsIssued}`, `{discovered}`, `{documentTotal}`, `{archiveBonus}`, `{upgrades}`, `{resource}`, `{facility.<시설ID>}`(보유 수), `{rate.<시설ID>}`(초당 생산)를 쓸 수 있습니다. 모르는 이름은 `npm test`가 잡아냅니다.
 - `upgrades.json`의 `announcement`: 개선안을 시행한 순간 업무 로그에 출력됩니다. "개선안 시행 — 이름." 뒤에 바뀐 절차를 건조하게 적습니다.
 - `facilities.json`의 `milestones`: `{ "count": 10, "text": "…" }` 형식으로, 이전 보유 수보다 크고 구매 후 보유 수 이하인 모든 `count`에 대해 업무 로그에 한 번 출력됩니다.

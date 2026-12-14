@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { authorize, points } from "./clearance";
 import { content } from "./content";
 import {
-  buyFacility, buyUpgrade, getClickValue, getDocumentThreshold, getProductionPerSecond,
+  buyFacility, buyUpgrade, getCopyRate, getDocumentThreshold, getProductionPerSecond,
   quoteFacility, recordDiscovery,
 } from "./logic";
 import { settle } from "./offline";
@@ -71,7 +71,7 @@ it("개편 후 문서 이력과 인가는 남고 회차 실적은 초기화된�
   expect(reward(next)).toBe(0);
 });
 
-it("영구 연구는 반복 개편과 재접속 후 직접 작성과 부재 생산에 적용된다", () => {
+it("영구 연구는 반복 개편과 재접속 후 자동 필사과 부재 생산에 적용된다", () => {
   const state = fresh();
   state.totalProduced = threshold * 4;
   const next = reform(state, content, 1)!;
@@ -84,7 +84,36 @@ it("영구 연구는 반복 개편과 재접속 후 직접 작성과 부재 생�
   if (!parsed.ok) throw Error(parsed.reason);
   expect(parsed.state).toEqual(again);
   expect(again.credits).toBe(1);
-  expect(getClickValue(again, content)).toBe(2);
+  expect(getCopyRate(again, content)).toBe(2);
   again.facilities[desk.id] = 2;
-  expect(settle(again, content, 1000, 2000, () => 0).amount).toBe(1.5);
+  expect(settle(again, content, 1000, 2000, () => 0).amount).toBeCloseTo(3.725);
+});
+
+it("버전 3의 필사 연구와 두 개선안이 자동 필사로 이어지고 기존 문서는 읽음이다", () => {
+  const old = parseSave(JSON.stringify({ version: 3, state: {
+    research: { manual: 2 }, reforms: 1, credits: 3, clicks: 208,
+    upgrades: ["standard_form_revision", "double_approval_waiver"],
+    facilities: { typing_room: 1 }, discovered: { admin_001: { count: 2 } },
+  }}), content, 100);
+  if (!old.ok) throw Error(old.reason);
+  expect(old.state.credits).toBe(3);
+  expect(old.state.discovered.admin_001.unread).toBeUndefined();
+  expect(getProductionPerSecond(old.state, content)).toBeCloseTo((12 + 4 * 1.3) * 1.01);
+});
+
+it("인계분·미열람·즐겨찾기가 개편과 저장을 거쳐 유지되고 중복 편철은 읽음 상태를 유지한다", () => {
+  const state = fresh();
+  const report = settle(state, content, 0, 60000, () => 0);
+  const id = report.newIds[0];
+  expect(state.discovered[id]).toMatchObject({ inReport: true, unread: true });
+  state.discovered[id].favorite = true;
+  state.totalProduced = threshold;
+  const next = reform(state, content, 60001)!;
+  const parsed = parseSave(serializeState(next, 60002), content, 60003);
+  if (!parsed.ok) throw Error(parsed.reason);
+  const entry = parsed.state.discovered[id];
+  expect(entry).toMatchObject({ inReport: true, favorite: true, unread: true });
+  delete entry.unread;
+  recordDiscovery(parsed.state, content.documents.find(doc => doc.id === id)!, 60004);
+  expect(entry.unread).toBeUndefined();
 });
