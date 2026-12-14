@@ -15,7 +15,7 @@
         <div id="agency-en" class="small muted">Archives and Records Center</div>
       </div>
       <p class="slogan">기록되지 않은 것은 존재하지 않는다.</p>
-      <p class="muted small">기록처리과 임시 담당관 · <span id="grade"></span></p>
+      <p class="muted small"><span class="job">기록처리과 임시 담당관 · </span><span id="grade"></span></p>
     </header>
 
     <div id="warning" class="warning" hidden></div>
@@ -67,98 +67,105 @@
           <button type="button" role="tab" data-tab="reform">개편<span id="reward"></span></button>
           <button type="button" role="tab" data-tab="stats">통계</button>
           <button type="button" role="tab" data-tab="settings">설정</button>
+          <button type="button" role="tab" data-tab="board" hidden>현황</button>
+          <button type="button" role="tab" data-tab="log" hidden>로그</button>
         </nav>
+        <div class="pages" id="workspace">
 
-        <div class="tab-panel" data-panel="facilities">
-          <ul id="facility-list" class="item-list"></ul>
-          <p id="next-facility" class="small muted" hidden></p>
-        </div>
-
-        <div class="tab-panel" data-panel="upgrades" hidden>
-          <p id="next-upgrade" class="small muted"></p>
-          <ul id="upgrade-list" class="item-list"></ul>
-          <p id="upgrade-empty" class="muted small">현재 승인 가능한 개선안이 없습니다.</p>
-          <h3 class="small muted">시행 중인 개선안</h3>
-          <ul id="upgrade-owned" class="owned-list small"></ul>
-        </div>
-
-        <div class="tab-panel" data-panel="archive" hidden>
-          <div class="archive-toolbar">
-            <label class="small">
-              분류
-              <select id="archive-filter"></select>
-            </label>
-            <span class="small muted" id="archive-summary"></span>
+          <div class="tab-panel" data-panel="facilities">
+            <ul id="facility-list" class="item-list"></ul>
+            <p id="next-facility" class="small muted" hidden></p>
           </div>
-          <div class="archive">
-            <ul id="archive-list" class="archive-list"></ul>
-            <article id="archive-detail" class="archive-detail">
-              <p class="muted">목록에서 문서를 선택하십시오.</p>
-            </article>
+
+          <div class="tab-panel" data-panel="upgrades" hidden>
+            <p id="next-upgrade" class="small muted"></p>
+            <ul id="upgrade-list" class="item-list"></ul>
+            <p id="upgrade-empty" class="muted small">현재 승인 가능한 개선안이 없습니다.</p>
+            <h3 class="small muted">시행 중인 개선안</h3>
+            <ul id="upgrade-owned" class="owned-list small"></ul>
           </div>
-        </div>
 
-        <div class="tab-panel" data-panel="clearance" hidden>
-          <h2 id="rank-title"></h2>
-          <p class="small muted" id="next-rank"></p>
-          <p class="small">승급마다 인가점 1점을 받습니다. 부서 배정은 영구적이며 등급은 유지됩니다.</p>
-          <ul class="item-list" id="permits"></ul>
-          <h2>내부 회람</h2>
-          <div id="memos" class="small"></div>
-        </div>
-
-        <div class="tab-panel" data-panel="office" hidden>
-          <h2>담당관 집무실</h2>
-          <div class="desk" aria-hidden="true">
-            <div id="equipment"></div>
-            <span id="nameplate"></span>
+          <div class="tab-panel" data-panel="archive" hidden>
+            <div class="archive-toolbar" id="archive-toolbar">
+              <label class="small">
+                분류
+                <select id="archive-filter"></select>
+              </label>
+              <span class="small muted" id="archive-summary"></span>
+            </div>
+            <div class="archive">
+              <button id="back-list" hidden>‹ 문서 목록</button>
+              <ul id="archive-list" class="archive-list"></ul>
+              <article id="archive-detail" class="archive-detail">
+                <p class="muted">목록에서 문서를 선택하십시오.</p>
+              </article>
+            </div>
           </div>
-          <p class="small" id="office-note"></p>
-          <ul class="inventory" id="inventory"></ul>
-        </div>
-        <div class="tab-panel" data-panel="reform" hidden>
-          <h2>조직 개편</h2>
-          <p id="reform-goal" class="small"></p>
-          <p class="small" id="rules">개편하면 보유 기록, 이번 회차 실적·클릭·편철 수, 시설과 개선안이 초기화됩니다. 문서고와 발견 이력, 인가 등급과 배정, 연구점과 영구 연구는 유지됩니다.</p>
-          <button id="reform" type="button"></button>
-          <h2 id="research-title"></h2>
-          <ul class="item-list" id="research"></ul>
-        </div>
 
-        <div class="tab-panel" data-panel="stats" hidden>
-          <dl id="stats" class="stats"></dl>
-        </div>
+          <div class="tab-panel" data-panel="clearance" hidden>
+            <h2 id="rank-title"></h2>
+            <p class="small muted" id="next-rank"></p>
+            <p class="small">승급마다 인가점 1점을 받습니다. 부서 배정은 영구적이며 등급은 유지됩니다.</p>
+            <ul class="item-list" id="permits"></ul>
+            <h2>내부 회람</h2>
+            <div id="memos" class="small"></div>
+          </div>
 
-        <div class="tab-panel" data-panel="settings" hidden>
-          <p class="small">
-            진행 상황은 이 브라우저에 <span id="autosave-seconds"></span>초마다 자동 저장됩니다. 브라우저 데이터를
-            지우거나 다른 브라우저·기기에서 열면 진행 상황이 보이지 않습니다.
-          </p>
-          <p class="small muted">마지막 저장: <span id="last-saved">없음</span></p>
-          <div class="settings-actions">
-            <button id="save-button" type="button">지금 저장</button>
-            <button id="reset-button" type="button" class="danger">진행 초기화</button>
+          <div class="tab-panel" data-panel="office" hidden>
+            <h2>담당관 집무실</h2>
+            <div class="desk" aria-hidden="true">
+              <div id="equipment"></div>
+              <span id="nameplate"></span>
+            </div>
+            <p class="small" id="office-note"></p>
+            <ul class="inventory" id="inventory"></ul>
+          </div>
+          <div class="tab-panel" data-panel="reform" hidden>
+            <h2>조직 개편</h2>
+            <p id="reform-goal" class="small"></p>
+            <p class="small" id="rules">개편하면 보유 기록, 이번 회차 실적·클릭·편철 수, 시설과 개선안이 초기화됩니다. 문서고와 발견 이력, 인가 등급과 배정, 연구점과 영구 연구는 유지됩니다.</p>
+            <button id="reform" type="button"></button>
+            <h2 id="research-title"></h2>
+            <ul class="item-list" id="research"></ul>
+          </div>
+
+          <div class="tab-panel" data-panel="stats" hidden>
+            <dl id="stats" class="stats"></dl>
+          </div>
+
+          <div class="tab-panel" data-panel="settings" hidden>
+            <p class="small">
+              진행 상황은 이 브라우저에 <span id="autosave-seconds"></span>초마다 자동 저장됩니다. 브라우저 데이터를
+              지우거나 다른 브라우저·기기에서 열면 진행 상황이 보이지 않습니다.
+            </p>
+            <p class="small muted">마지막 저장: <span id="last-saved">없음</span></p>
+            <div class="settings-actions">
+              <button id="save-button" type="button">지금 저장</button>
+              <button id="reset-button" type="button" class="danger">진행 초기화</button>
+            </div>
           </div>
         </div>
       </section>
-      <aside>
-        <section class="board">
+      <aside id="activity">
+        <section class="board" data-panel="board">
           <h2>업무 현황</h2>
-          <ul id="status-board" class="status-board"></ul>
+          <div class="pages" id="summary"><ul id="status-board" class="status-board"></ul></div>
         </section>
-        <section class="log">
+        <section class="log" data-panel="log">
           <h2>업무 로그</h2>
-          <ol id="feed" class="feed" aria-live="polite"></ol>
+          <div class="pages" id="history"><ol id="feed" class="feed" aria-live="polite"></ol></div>
         </section>
       </aside>
     </main>
 
     <dialog id="handover" aria-labelledby="report-title">
-      <div class="small muted">ARC ／ 기록처리과　·　내부 회람</div>
-      <h2 id="report-title">업무 인계 보고서</h2>
-      <dl id="report-stats" class="stats"></dl>
-      <p class="small muted">자동 생산 효율 100% · 인정 시간 제한 없음</p>
-      <div id="report-notes" class="small"></div>
+      <div class="pages" id="report">
+        <div class="small muted">ARC ／ 기록처리과　·　내부 회람</div>
+        <h2 id="report-title">업무 인계 보고서</h2>
+        <dl id="report-stats" class="stats"></dl>
+        <p class="small muted">자동 생산 효율 100% · 인정 시간 제한 없음</p>
+        <div id="report-notes" class="small"></div>
+      </div>
       <form method="dialog"><button autofocus>인계 확인</button></form>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
