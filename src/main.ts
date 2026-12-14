@@ -1,3 +1,4 @@
+import { paginate } from "./ui/pages";
 import { reform, research, reward, study, threshold } from "./game/reform";
 import { authorize, bonus, earnedPoints, permits, points, ranks } from "./game/clearance";
 import { settle } from "./game/offline";
@@ -74,6 +75,7 @@ const feed = $("feed");
 function pushFeed(item: HTMLLIElement): void {
   feed.prepend(item);
   while (feed.children.length > config.feedLimit) feed.lastElementChild?.remove();
+  logPages.fit();
 }
 
 type Tone = "normal" | "warn" | "notice";
@@ -90,7 +92,7 @@ function openInArchive(documentId: string): void {
   selectedDocumentId = documentId;
   showTab("archive");
   renderArchive();
-  $("archive-detail").scrollIntoView({ block: "nearest" });
+  showDetail(true);
 }
 
 function rarityLabel(doc: DocumentDef): string {
@@ -264,12 +266,40 @@ ticker.addEventListener("click", () => {
 const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tab]"));
 const tabPanels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]"));
 
+const workspace = $("workspace");
+const workPages = paginate(workspace, "업무");
+const boardPages = paginate($("summary"), "현황");
+const logPages = paginate($("history"), "로그");
+const reportPages = paginate($("report"), "인계");
+const compact = matchMedia("(max-width: 960px), (max-height: 560px)");
+
 function showTab(name: string): void {
+  workspace.hidden = name === "log" || name === "board";
   for (const button of tabButtons) {
     button.setAttribute("aria-selected", String(button.dataset.tab === name));
   }
-  for (const panel of tabPanels) panel.hidden = panel.dataset.panel !== name;
+  for (const panel of tabPanels) {
+    panel.hidden = panel.parentElement !== $("activity") && panel.dataset.panel !== name;
+  }
+  listPage = 0;
+  showDetail(false);
+  logPages.fit();
+  boardPages.fit();
+  if (name === "log") logPages.go(0);
+  if (name === "board") boardPages.go(0);
 }
+
+function arrangePanels(): void {
+  const active = tabButtons.find(button => button.getAttribute("aria-selected") === "true");
+  for (const name of ["board", "log"]) {
+    const button = tabButtons.find(button => button.dataset.tab === name)!;
+    button.hidden = !compact.matches;
+    const panel = tabPanels.find(panel => panel.dataset.panel === name)!;
+    (compact.matches ? workspace.parentElement! : $("activity")).append(panel);
+  }
+  showTab(active?.hidden ? "facilities" : active?.dataset.tab ?? "facilities");
+}
+compact.addEventListener("change", arrangePanels);
 
 for (const button of tabButtons) {
   button.addEventListener("click", () => showTab(button.dataset.tab ?? "facilities"));
@@ -448,6 +478,18 @@ function renderUpgrades(): void {
 
 let archiveDirty = true;
 let selectedDocumentId: string | null = null;
+let listPage = 0;
+function showDetail(open: boolean): void {
+  $("archive-toolbar").hidden = open;
+  $("archive-list").hidden = open;
+  $("archive-detail").hidden = !open;
+  $("back-list").hidden = !open;
+  if (open) listPage = workPages.current();
+  workPages.fit();
+  workPages.go(open ? 0 : listPage);
+}
+$("back-list").onclick = () => showDetail(false);
+
 const archiveFilter = $("archive-filter") as HTMLSelectElement;
 
 archiveFilter.append(new Option("전체", "all"));
@@ -455,8 +497,9 @@ for (const [id, label] of Object.entries(config.categories)) {
   archiveFilter.append(new Option(label, id));
 }
 archiveFilter.addEventListener("change", () => {
-  archiveDirty = true;
+  listPage = 0;
   renderArchive();
+  showDetail(false);
 });
 
 function renderArchive(): void {
@@ -477,6 +520,7 @@ function renderArchive(): void {
     button.addEventListener("click", () => {
       selectedDocumentId = doc.id;
       renderArchive();
+      showDetail(true);
     });
     item.append(button);
     list.append(item);
@@ -625,6 +669,8 @@ function resume(from: number, now: number): void {
   if (changes.length) notes.append(el("p", "", changes.map((u) => u.name).join(" · ")));
   if (report.discoveries.length) notes.append(el("p", "muted", report.discoveries.join(" · ")));
   if (!handover.open) handover.showModal();
+  reportPages.fit();
+  reportPages.go(0);
   showNotice();
 }
 
@@ -787,6 +833,8 @@ function render(): void {
   renderUpgrades();
   renderStats();
   if (archiveDirty) renderArchive();
+  boardPages.fit();
+  workPages.fit();
 }
 
 const warning = $("warning");
@@ -826,6 +874,7 @@ setInterval(() => {
   if (!suspended) save("auto");
 }, config.autosaveIntervalMs);
 
+arrangePanels();
 if (document.hidden) suspend();
 render();
 showNextTicker();
