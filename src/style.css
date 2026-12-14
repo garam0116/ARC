@@ -421,7 +421,7 @@ h2 {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 3px;
   padding: 0;
   margin: 0 0 14px;
@@ -707,9 +707,7 @@ h2:after {
   .tabs {
     grid-template-columns: repeat(4, 1fr);
   }
-  .tabs button:last-child {
-    grid-column: span 2;
-  }
+
 }
 @media (max-width: 820px) {
   body {
@@ -798,4 +796,52 @@ h2:after {
 }
 .scene[data-stage="expanded"] {
   background-image: url(/art/city-expanded.png);
+}
+
+#notice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  position: fixed;
+  z-index: 5;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, 100% - 20px);
+  padding: 6px 8px;
+  gap: 6px;
+  background: var(--ink);
+  border: 1px solid var(--uncommon);
+  box-shadow: 0 5px 16px #0008;
+  font-size: 14px;
+}
+#notice strong { color: var(--uncommon); }
+#notice button { padding: 6px; min-height: 40px; }
+#open-doc {
+  flex: 1;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  word-break: keep-all;
+}
+#reward, #research-title { color: var(--accent); }
+#research-title { margin-top: 20px; }
+#reform { border-color: var(--accent); }
+.quick-buy {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  width: 45%;
+}
+.quick-buy button {
+  padding: 5px 2px;
+  white-space: pre-line;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.quick-buy button:last-child:enabled { background: #443325; }
+@media (max-width: 1100px) {
+  #facility-list .item:not([hidden]) { flex-wrap: wrap; }
+  .quick-buy { width: 100%; }
 }

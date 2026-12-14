@@ -1,3 +1,4 @@
+import { research } from "./reform";
 import { authorize } from "./clearance";
 import { getDocumentThreshold } from "./logic";
 import { createInitialState } from "./state";
@@ -5,7 +6,7 @@ import type { DiscoveryRecord, GameContent, GameState } from "./types";
 
 export const SAVE_KEY = "arc-prototype-save";
 /** 저장 형식이 바뀌면 숫자를 올리고 parseSave에 변환 규칙을 추가합니다. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** localStorage와 같은 모양의 저장소. 테스트에서는 가짜 저장소를 넣습니다. */
 export interface KeyValueStorage {
@@ -58,10 +59,6 @@ export function parseSave(raw: string, content: GameContent, now: number): Parse
   state.clicks = Math.floor(nonNegative(saved.clicks, 0));
   state.playTimeSeconds = nonNegative(saved.playTimeSeconds, 0);
   state.documentsIssued = Math.floor(nonNegative(saved.documentsIssued, 0));
-  state.documentProgress = Math.min(
-    nonNegative(saved.documentProgress, 0),
-    getDocumentThreshold(state, content),
-  );
   state.lastDocumentAt = Math.min(nonNegative(saved.lastDocumentAt, 0), now);
   state.createdAt = nonNegative(saved.createdAt, now);
 
@@ -94,11 +91,25 @@ export function parseSave(raw: string, content: GameContent, now: number): Parse
     }
   }
 
-  if (data.version === 2 && Array.isArray(saved.permits)) {
+  if (data.version === 3) {
+    state.reforms = Math.floor(nonNegative(saved.reforms, 0));
+    state.credits = Math.floor(nonNegative(saved.credits, 0));
+    if (isRecord(saved.research)) {
+      for (const { id } of research) {
+        const level = Math.floor(nonNegative(saved.research[id], 0));
+        if (level) state.research[id] = level;
+      }
+    }
+  }
+  if (data.version >= 2 && Array.isArray(saved.permits)) {
     for (const id of saved.permits) {
       if (typeof id === "string") authorize(state, id);
     }
   }
+  state.documentProgress = Math.min(
+    nonNegative(saved.documentProgress, 0),
+    getDocumentThreshold(state, content),
+  );
   const savedAt = nonNegative(data.savedAt, now);
   return { ok: true, state, savedAt: savedAt > 0 ? Math.min(now, savedAt) : now };
 }

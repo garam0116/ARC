@@ -27,7 +27,7 @@ export interface Conditional {
 }
 
 export interface FacilityMilestone {
-  /** 보유 수가 정확히 이 수에 도달한 순간 업무 로그에 한 번 출력됩니다. */
+  /** 보유 수가 이 수를 처음 넘거나 도달한 순간 업무 로그에 한 번 출력됩니다. */
   count: number;
   text: string;
 }
@@ -90,6 +90,7 @@ export interface GameConfig {
   documentThreshold: number;
   /** 문서가 1부 편철될 때마다 다음 편철 기준치에 곱해지는 배율 */
   documentThresholdGrowth: number;
+  documentMaxSeconds: number;
   documentCooldownMs: number;
   /** 이미 발견한 문서의 출현 가중치 배율(0~1). 낮을수록 중복이 줄어듭니다. */
   discoveredWeightMultiplier: number;
@@ -123,6 +124,9 @@ export interface DiscoveryRecord {
 
 /** 저장되는 실제 게임 상태. 연출용 표시 상태는 여기에 넣지 않습니다. */
 export interface GameState {
+  reforms: number;
+  credits: number;
+  research: Record<string, number>;
   resource: number;
   totalProduced: number;
   clicks: number;

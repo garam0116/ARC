@@ -4,6 +4,7 @@ import type { GameState } from "./types";
 export const { ranks, permits } = data;
 
 export function earnedPoints(state: GameState): number {
+  if (state.reforms > 0) return ranks.length;
   return ranks.filter((rank) => state.totalProduced >= rank.at).length;
 }
 

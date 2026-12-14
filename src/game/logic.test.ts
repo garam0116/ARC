@@ -8,7 +8,7 @@ import {
   getDocumentThreshold,
   getEligibleDocuments,
   getFacilityCost,
-  getFacilityMilestone,
+  crossedMilestones,
   getProductionPerSecond,
   getStatusLines,
   pickDocument,
@@ -176,8 +176,9 @@ describe("전광판·업무 현황·이정표 문구", () => {
     expect(later.some((line) => line.includes("수기 기록대 3대"))).toBe(true);
   });
 
-  it("시설 보유 수가 이정표에 정확히 도달할 때만 문구가 나온다", () => {
-    expect(getFacilityMilestone(content, "handwriting_desk", 1)).not.toBeNull();
-    expect(getFacilityMilestone(content, "handwriting_desk", 2)).toBeNull();
+  it("묶음 구매로 통과한 이정표를 빠짐없이 한 번씩 알린다", () => {
+    expect(crossedMilestones(desk, 0, 25)).toHaveLength(3);
+    expect(crossedMilestones(desk, 1, 2)).toEqual([]);
+    expect(crossedMilestones(desk, 1, 11)).toEqual([desk.milestones![1].text]);
   });
 });

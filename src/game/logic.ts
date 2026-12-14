@@ -1,3 +1,4 @@
+import { researchMultiplier } from "./reform";
 import { bonus } from "./clearance";
 import type {
   Conditional,
@@ -58,7 +59,7 @@ export function getClickValue(state: GameState, content: GameContent): number {
   for (const upgrade of purchasedUpgrades(state, content)) {
     if (upgrade.effect.type === "clickMultiplier") multiplier *= upgrade.effect.value;
   }
-  return content.config.clickBaseValue * multiplier * getArchiveMultiplier(state, content);
+  return researchMultiplier(state, "manual") * content.config.clickBaseValue * multiplier * getArchiveMultiplier(state, content);
 }
 
 /** 해당 시설 전체(보유 수량 모두)가 1초에 생산하는 양 */
@@ -76,7 +77,7 @@ export function getFacilityProduction(
       multiplier *= effect.value;
     }
   }
-  return owned * (1 + bonus(state, "automation")) * facility.baseProduction * multiplier * getArchiveMultiplier(state, content);
+  return researchMultiplier(state, "network") * owned * (1 + bonus(state, "automation")) * facility.baseProduction * multiplier * getArchiveMultiplier(state, content);
 }
 
 export function getProductionPerSecond(state: GameState, content: GameContent): number {
@@ -99,9 +100,12 @@ export function getEligibleDocuments(state: GameState, content: GameContent): Do
 }
 
 /** 다음 문서가 편철되기까지 필요한 기록 수. 편철된 문서가 많을수록 늘어납니다. */
-export function getDocumentThreshold(state: GameState, content: GameContent): number {
+export function getDocumentThreshold(state: GameState, content: GameContent, production = getProductionPerSecond(state, content)): number {
   const { documentThreshold, documentThresholdGrowth } = content.config;
-  return Math.ceil(documentThreshold * Math.pow(documentThresholdGrowth, state.documentsIssued));
+  const growth = documentThreshold * Math.pow(documentThresholdGrowth, state.documentsIssued);
+  // 자동 생산이 없을 때도 직접 작성만으로 편철할 수 있게 합니다.
+  const rate = production || getClickValue(state, content);
+  return Math.min(Math.ceil(growth), Math.max(1, Math.floor(rate * content.config.documentMaxSeconds)));
 }
 
 export function pickDocument(
@@ -109,6 +113,11 @@ export function pickDocument(
   content: GameContent,
   rng: Rng,
 ): DocumentDef | null {
+  return documentDraw(state, content)(rng);
+}
+
+// 부재 중 조건과 발견 목록이 그대로라면 같은 추첨표를 재사용합니다.
+export function documentDraw(state: GameState, content: GameContent) {
   const eligible = getEligibleDocuments(state, content);
   const { rarities, discoveredWeightMultiplier } = content.config;
   const weights = eligible.map(
@@ -118,13 +127,15 @@ export function pickDocument(
       (state.discovered[doc.id] ? discoveredWeightMultiplier : 1),
   );
   const total = weights.reduce((sum, w) => sum + w, 0);
-  if (total <= 0) return null;
-  let roll = rng() * total;
-  for (let i = 0; i < eligible.length; i++) {
-    roll -= weights[i];
-    if (roll < 0) return eligible[i];
-  }
-  return eligible[eligible.length - 1];
+  return (rng: Rng): DocumentDef | null => {
+    if (total <= 0) return null;
+    let roll = rng() * total;
+    for (let i = 0; i < eligible.length; i++) {
+      roll -= weights[i];
+      if (roll < 0) return eligible[i];
+    }
+    return eligible[eligible.length - 1];
+  };
 }
 
 export function recordDiscovery(state: GameState, document: DocumentDef, now: number): boolean {
@@ -149,18 +160,19 @@ export function produce(
   amount: number,
   now: number,
   rng: Rng,
+  documentThreshold = getDocumentThreshold(state, content),
+  draw = pickDocument,
 ): DocumentEvent | null {
   if (!(amount > 0)) return null;
   state.resource += amount;
   state.totalProduced += amount;
 
   const { documentCooldownMs } = content.config;
-  const documentThreshold = getDocumentThreshold(state, content);
   state.documentProgress = Math.min(state.documentProgress + amount, documentThreshold);
   if (state.documentProgress < documentThreshold) return null;
   if (now - state.lastDocumentAt < documentCooldownMs) return null;
 
-  const document = pickDocument(state, content, rng);
+  const document = draw(state, content, rng);
   if (!document) return null;
   state.documentProgress = 0;
   state.lastDocumentAt = now;
@@ -189,14 +201,28 @@ export function tick(
   return produce(state, content, getProductionPerSecond(state, content) * elapsed, now, rng);
 }
 
-export function buyFacility(state: GameState, content: GameContent, facilityId: string): boolean {
+export type Quantity = 1 | 10 | "max";
+
+export function quoteFacility(state: GameState, facility: FacilityDef, quantity: Quantity) {
+  const owned = state.facilities[facility.id] ?? 0;
+  let count = 0;
+  let cost = 0;
+  while (quantity === "max" || count < quantity) {
+    const next = cost + getFacilityCost(facility, owned + count);
+    if (quantity === "max" && (next > state.resource || !Number.isFinite(next))) break;
+    cost = next;
+    count++;
+  }
+  return { cost, count };
+}
+
+export function buyFacility(state: GameState, content: GameContent, facilityId: string, quantity: Quantity = 1): boolean {
   const facility = content.facilities.find((f) => f.id === facilityId);
   if (!facility || state.totalProduced < (facility.unlockAt ?? 0)) return false;
-  const owned = state.facilities[facilityId] ?? 0;
-  const cost = getFacilityCost(facility, owned);
-  if (state.resource < cost) return false;
+  const { count, cost } = quoteFacility(state, facility, quantity);
+  if (!count || state.resource < cost) return false;
   state.resource -= cost;
-  state.facilities[facilityId] = owned + 1;
+  state.facilities[facilityId] = (state.facilities[facilityId] ?? 0) + count;
   return true;
 }
 
@@ -214,14 +240,10 @@ export function buyUpgrade(state: GameState, content: GameContent, upgradeId: st
   return true;
 }
 
-/** 시설 보유 수가 count에 도달했을 때 출력할 문구. 해당하는 이정표가 없으면 null */
-export function getFacilityMilestone(
-  content: GameContent,
-  facilityId: string,
-  count: number,
-): string | null {
-  const facility = content.facilities.find((f) => f.id === facilityId);
-  return facility?.milestones?.find((m) => m.count === count)?.text ?? null;
+export function crossedMilestones(facility: FacilityDef, before: number, after: number): string[] {
+  return (facility.milestones ?? [])
+    .filter(m => before < m.count && m.count <= after)
+    .map(m => m.text);
 }
 
 export function getActiveTickerLines(state: GameState, content: GameContent): TickerLineDef[] {
