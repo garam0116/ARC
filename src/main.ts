@@ -75,7 +75,6 @@ const feed = $("feed");
 function pushFeed(item: HTMLLIElement): void {
   feed.prepend(item);
   while (feed.children.length > config.feedLimit) feed.lastElementChild?.remove();
-  logPages.fit();
 }
 
 type Tone = "normal" | "warn" | "notice";
@@ -267,26 +266,24 @@ const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[dat
 const tabPanels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]"));
 
 const workspace = $("workspace");
-const workPages = paginate(workspace, "업무");
-const boardPages = paginate($("summary"), "현황");
-const logPages = paginate($("history"), "로그");
-const reportPages = paginate($("report"), "인계");
+const archivePages = paginate($("archive-pages"), "문서고");
 const compact = matchMedia("(max-width: 960px), (max-height: 560px)");
 
 function showTab(name: string): void {
-  workspace.hidden = name === "log" || name === "board";
+  workspace.hidden = name === "log" || name === "board" || name === "archive";
   for (const button of tabButtons) {
     button.setAttribute("aria-selected", String(button.dataset.tab === name));
   }
   for (const panel of tabPanels) {
     panel.hidden = panel.parentElement !== $("activity") && panel.dataset.panel !== name;
   }
-  listPage = 0;
-  showDetail(false);
-  logPages.fit();
-  boardPages.fit();
-  if (name === "log") logPages.go(0);
-  if (name === "board") boardPages.go(0);
+  if (name === "archive") {
+    listPage = 0;
+    showDetail(false);
+  } else {
+    archivePages.fit();
+    workspace.scrollTop = 0;
+  }
 }
 
 function arrangePanels(): void {
@@ -484,9 +481,9 @@ function showDetail(open: boolean): void {
   $("archive-list").hidden = open;
   $("archive-detail").hidden = !open;
   $("back-list").hidden = !open;
-  if (open) listPage = workPages.current();
-  workPages.fit();
-  workPages.go(open ? 0 : listPage);
+  if (open) listPage = archivePages.current();
+  archivePages.fit();
+  archivePages.go(open ? 0 : listPage);
 }
 $("back-list").onclick = () => showDetail(false);
 
@@ -546,6 +543,7 @@ function renderArchive(): void {
     detail.replaceChildren(el("p", "muted", "목록에서 문서를 선택하십시오."));
   }
   archiveDirty = false;
+  archivePages.fit();
 }
 
 // ---------- 인가와 업무 인계 ----------
@@ -669,8 +667,7 @@ function resume(from: number, now: number): void {
   if (changes.length) notes.append(el("p", "", changes.map((u) => u.name).join(" · ")));
   if (report.discoveries.length) notes.append(el("p", "muted", report.discoveries.join(" · ")));
   if (!handover.open) handover.showModal();
-  reportPages.fit();
-  reportPages.go(0);
+  $("report").scrollTop = 0;
   showNotice();
 }
 
@@ -833,8 +830,6 @@ function render(): void {
   renderUpgrades();
   renderStats();
   if (archiveDirty) renderArchive();
-  boardPages.fit();
-  workPages.fit();
 }
 
 const warning = $("warning");
