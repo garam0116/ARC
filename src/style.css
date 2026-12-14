@@ -353,7 +353,7 @@ select:focus-visible {
   gap: 8px;
 }
 
-.item {
+.item:not([hidden]) {
   display: flex;
   justify-content: space-between;
   align-items: center;

@@ -190,7 +190,7 @@ export function tick(
 
 export function buyFacility(state: GameState, content: GameContent, facilityId: string): boolean {
   const facility = content.facilities.find((f) => f.id === facilityId);
-  if (!facility) return false;
+  if (!facility || state.totalProduced < (facility.unlockAt ?? 0)) return false;
   const owned = state.facilities[facilityId] ?? 0;
   const cost = getFacilityCost(facility, owned);
   if (state.resource < cost) return false;

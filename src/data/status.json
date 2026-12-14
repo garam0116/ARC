@@ -21,5 +21,15 @@
     "requires": { "facilities": { "printing_department": 1 } }
   },
   { "id": "status_archive", "text": "편철 문서 {documentsIssued}부 · 문서고 등재 {discovered}/{documentTotal}종 · 보너스 +{archiveBonus}%" },
-  { "id": "status_upgrades", "text": "시행 중인 개선안 {upgrades}건" }
+  { "id": "status_upgrades", "text": "시행 중인 개선안 {upgrades}건" },
+  {
+    "id": "status_repository",
+    "text": "문서 보관소 {facility.repository}곳 운영 · 초당 {rate.repository}건",
+    "requires": { "facilities": { "repository": 1 } }
+  },
+  {
+    "id": "status_server",
+    "text": "중앙 처리 서버 {facility.central_server}대 가동 · 초당 {rate.central_server}건",
+    "requires": { "facilities": { "central_server": 1 } }
+  }
 ]

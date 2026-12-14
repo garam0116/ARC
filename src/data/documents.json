@@ -253,5 +253,37 @@
     "title": "문서 목록 대조 결과",
     "text": "목록에 없는 문서는 존재하지 않습니다. 대조 결과, 목록에 없는 문서 1건이 확인되었습니다.",
     "requires": { "totalProduced": 100000 }
+  },
+  {
+    "id": "shelf_001",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "서가 대출표 작성 요령",
+    "text": "문서철을 꺼낸 자리에는 대출표를 꽂아 두십시오. 같은 칸에서 두 권을 꺼낼 때는 대출표 사이에 칸막이를 넣습니다.",
+    "requires": { "facilities": { "repository": 1 } }
+  },
+  {
+    "id": "shelf_002",
+    "category": "correction",
+    "rarity": "uncommon",
+    "title": "지하 서고 약도 정정",
+    "text": "지난달 배부한 약도의 북쪽 화살표는 서고 출입구를 가리킵니다. 약도를 돌려 붙인 부서는 원래 방향으로 되돌려 주십시오.",
+    "requires": { "facilities": { "repository": 1 } }
+  },
+  {
+    "id": "server_001",
+    "category": "system",
+    "rarity": "common",
+    "title": "본청 표준시 동기화",
+    "text": "분소 단말 18대의 시각을 4초 앞당겼습니다. 조정 구간에 접수된 기록 2건의 순서는 접수 번호를 따릅니다.",
+    "requires": { "facilities": { "central_server": 1 } }
+  },
+  {
+    "id": "server_002",
+    "category": "statistics",
+    "rarity": "uncommon",
+    "title": "중복 접수 집계표",
+    "text": "중복 신고 42건을 대조한 결과, 신고자 21명이 각각 같은 신고를 두 차례 제출했습니다. 정정 후 신고 건수는 21건입니다.",
+    "requires": { "facilities": { "central_server": 1 } }
   }
 ]

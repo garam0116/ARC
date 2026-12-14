@@ -36,6 +36,7 @@ export interface FacilityDef {
   id: string;
   name: string;
   description: string;
+  unlockAt?: number;
   baseCost: number;
   costMultiplier: number;
   baseProduction: number;

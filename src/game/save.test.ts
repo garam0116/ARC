@@ -80,6 +80,8 @@ describe("저장과 불러오기", () => {
       handwriting_desk: 2,
       typing_room: 0,
       printing_department: 0,
+      repository: 0,
+      central_server: 0,
     });
     expect(parsed.state.upgrades).toEqual(["standard_form_revision"]);
     expect(Object.keys(parsed.state.discovered)).toEqual(["admin_001"]);

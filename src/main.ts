@@ -262,7 +262,7 @@ function renderStatusBoard(): void {
 
 const facilityRows = new Map<
   string,
-  { owned: HTMLElement; production: HTMLElement; button: HTMLButtonElement }
+  { item: HTMLElement; owned: HTMLElement; production: HTMLElement; button: HTMLButtonElement }
 >();
 
 for (const facility of content.facilities) {
@@ -283,13 +283,24 @@ for (const facility of content.facilities) {
   });
   row.append(info, button);
   $("facility-list").append(row);
-  facilityRows.set(facility.id, { owned, production, button });
+  facilityRows.set(facility.id, { item: row, owned, production, button });
 }
 
 function renderFacilities(): void {
+  const goal = $("next-facility");
+  goal.hidden = true;
   for (const facility of content.facilities) {
     const row = facilityRows.get(facility.id);
     if (!row) continue;
+    const target = facility.unlockAt ?? 0;
+    row.item.hidden = state.totalProduced < target;
+    if (row.item.hidden) {
+      if (goal.hidden) {
+        goal.hidden = false;
+        goal.textContent = `다음 시설 · ${facility.name} — 누적 ${formatNumber(target)}${unit} 달성 시 개방 (남은 기록 ${formatNumber(Math.ceil(target - state.totalProduced))}${unit})`;
+      }
+      continue;
+    }
     const owned = state.facilities[facility.id] ?? 0;
     const cost = getFacilityCost(facility, owned);
     const total = getFacilityProduction(state, content, facility);
@@ -307,6 +318,8 @@ const upgradeButtons = new Map<string, HTMLButtonElement>();
 
 function renderUpgrades(): void {
   const available = getAvailableUpgrades(state, content);
+  const affordable = available.filter((upgrade) => state.resource >= upgrade.cost).length;
+  $("upgrade-count").textContent = affordable ? ` (${affordable})` : "";
   const key = available.map((u) => u.id).join(",") + "|" + state.upgrades.join(",");
   if (key !== renderedUpgradeKey) {
     renderedUpgradeKey = key;
