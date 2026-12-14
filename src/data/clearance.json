@@ -7,7 +7,7 @@
     { "at": 100000000, "grade": 1, "duty": "특수 기록", "memo": "기관명 대조표 · 내부 회람 한정\n비정상기록관리국 (Anomalous Records Commission)\n대외 발신 문서에는 기존 기관명과 약칭을 그대로 사용하십시오." }
   ],
   "permits": [
-    { "id": "production", "name": "생산 전담반", "description": "직접 작성과 자동 생산 +25%", "cost": 1, "bonus": 0.25 },
+    { "id": "production", "name": "생산 전담반", "description": "필사와 시설 생산 +25%", "cost": 1, "bonus": 0.25 },
     { "id": "preservation", "name": "보존 심사반", "description": "문서 한 종류당 생산 보너스 1% → 2%", "cost": 2, "bonus": 0.01 },
     { "id": "automation", "name": "자동 대조반", "description": "모든 시설 생산 +50% · 부재 중에도 동일 적용", "cost": 2, "bonus": 0.5 }
   ],

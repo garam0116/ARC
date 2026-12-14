@@ -21,10 +21,10 @@ export interface DocumentEvent {
 
 export function meetsRequirement(state: GameState, requirement?: Requirement): boolean {
   if (!requirement) return true;
+  if (requirement.document && !state.discovered[requirement.document]) return false;
   if (requirement.totalProduced !== undefined && state.totalProduced < requirement.totalProduced) {
     return false;
   }
-  if (requirement.clicks !== undefined && state.clicks < requirement.clicks) return false;
   for (const [facilityId, count] of Object.entries(requirement.facilities ?? {})) {
     if ((state.facilities[facilityId] ?? 0) < count) return false;
   }
@@ -54,12 +54,12 @@ export function getArchiveMultiplier(state: GameState, content: GameContent): nu
   return 1 + discoveredCount * (content.config.archiveBonusPerDocument + bonus(state, "preservation"));
 }
 
-export function getClickValue(state: GameState, content: GameContent): number {
+function getBaseCopyRate(state: GameState, content: GameContent): number {
   let multiplier = 1 + bonus(state, "production");
   for (const upgrade of purchasedUpgrades(state, content)) {
-    if (upgrade.effect.type === "clickMultiplier") multiplier *= upgrade.effect.value;
+    if (upgrade.effect.type === "copyMultiplier") multiplier *= upgrade.effect.value;
   }
-  return researchMultiplier(state, "manual") * content.config.clickBaseValue * multiplier * getArchiveMultiplier(state, content);
+  return researchMultiplier(state, "manual") * content.config.baseCopyRate * multiplier * getArchiveMultiplier(state, content);
 }
 
 /** 해당 시설 전체(보유 수량 모두)가 1초에 생산하는 양 */
@@ -67,8 +67,8 @@ export function getFacilityProduction(
   state: GameState,
   content: GameContent,
   facility: FacilityDef,
+  owned = state.facilities[facility.id] ?? 0,
 ): number {
-  const owned = state.facilities[facility.id] ?? 0;
   let multiplier = 1 + bonus(state, "production");
   for (const upgrade of purchasedUpgrades(state, content)) {
     const effect = upgrade.effect;
@@ -80,11 +80,25 @@ export function getFacilityProduction(
   return researchMultiplier(state, "network") * owned * (1 + bonus(state, "automation")) * facility.baseProduction * multiplier * getArchiveMultiplier(state, content);
 }
 
-export function getProductionPerSecond(state: GameState, content: GameContent): number {
+function facilityRate(state: GameState, content: GameContent): number {
   return content.facilities.reduce(
     (sum, facility) => sum + getFacilityProduction(state, content, facility),
     0,
   );
+}
+
+export function copyShare(state: GameState, content: GameContent): number {
+  return (state.research.manual ?? 0) * content.config.copySharePerLevel;
+}
+
+// 추가 필사는 시설 원본에만 적용해 필사본이 다시 복제되지 않게 한다.
+export function getCopyRate(state: GameState, content: GameContent, facilities = facilityRate(state, content)): number {
+  return getBaseCopyRate(state, content) + facilities * copyShare(state, content);
+}
+
+export function getProductionPerSecond(state: GameState, content: GameContent): number {
+  const facilities = facilityRate(state, content);
+  return facilities + getCopyRate(state, content, facilities);
 }
 
 /**
@@ -103,9 +117,7 @@ export function getEligibleDocuments(state: GameState, content: GameContent): Do
 export function getDocumentThreshold(state: GameState, content: GameContent, production = getProductionPerSecond(state, content)): number {
   const { documentThreshold, documentThresholdGrowth } = content.config;
   const growth = documentThreshold * Math.pow(documentThresholdGrowth, state.documentsIssued);
-  // 자동 생산이 없을 때도 직접 작성만으로 편철할 수 있게 합니다.
-  const rate = production || getClickValue(state, content);
-  return Math.min(Math.ceil(growth), Math.max(1, Math.floor(rate * content.config.documentMaxSeconds)));
+  return Math.min(Math.ceil(growth), Math.max(1, Math.floor(production * content.config.documentMaxSeconds)));
 }
 
 export function pickDocument(
@@ -146,7 +158,7 @@ export function recordDiscovery(state: GameState, document: DocumentDef, now: nu
     existing.lastSeenAt = now;
     return false;
   }
-  state.discovered[document.id] = { firstSeenAt: now, lastSeenAt: now, count: 1 };
+  state.discovered[document.id] = { firstSeenAt: now, lastSeenAt: now, count: 1, unread: true };
   return true;
 }
 
@@ -177,16 +189,6 @@ export function produce(
   state.documentProgress = 0;
   state.lastDocumentAt = now;
   return { document, isNew: recordDiscovery(state, document, now) };
-}
-
-export function clickProduce(
-  state: GameState,
-  content: GameContent,
-  now: number,
-  rng: Rng,
-): DocumentEvent | null {
-  state.clicks += 1;
-  return produce(state, content, getClickValue(state, content), now, rng);
 }
 
 export function tick(
@@ -268,7 +270,6 @@ export function getStatusValues(state: GameState, content: GameContent): Record<
     resource: state.resource,
     totalProduced: state.totalProduced,
     perSecond: getProductionPerSecond(state, content),
-    clicks: state.clicks,
     documentsIssued: state.documentsIssued,
     discovered: Object.keys(state.discovered).length,
     documentTotal: content.documents.length,

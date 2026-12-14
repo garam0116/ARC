@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { content } from "./content";
-import { SAVE_KEY, loadGame, parseSave, saveGame, type KeyValueStorage } from "./save";
+import { SAVE_KEY, watchSave, clearSave, loadGame, parseSave, saveGame, type KeyValueStorage } from "./save";
 import { createInitialState } from "./state";
 
 function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & {
@@ -86,4 +86,18 @@ describe("저장과 불러오기", () => {
     expect(parsed.state.upgrades).toEqual(["standard_form_revision"]);
     expect(Object.keys(parsed.state.discovered)).toEqual(["admin_001"]);
   });
+});
+
+it("다른 탭에서 개편한 뒤에는 이전 탭이 덮어쓰거나 초기화할 수 없다", () => {
+  const shared = memoryStorage();
+  let conflicts = 0;
+  const stale = watchSave(shared, () => conflicts++);
+  const state = loadGame(stale, content, 0).state;
+  expect(saveGame(stale, state, 1)).toBe(true);
+  const newer = { ...state, reforms: 1 };
+  expect(saveGame(shared, newer, 2)).toBe(true);
+  expect(saveGame(stale, state, 3)).toBe(false);
+  expect(clearSave(stale)).toBe(false);
+  expect(conflicts).toBe(2);
+  expect(loadGame(shared, content, 4).state).toEqual(newer);
 });

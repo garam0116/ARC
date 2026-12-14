@@ -349,5 +349,38 @@
     "title": "총목록 발행 부수",
     "text": "매일 마감 시점의 총목록을 두 부 발행합니다. 한 부는 열람실에, 다른 한 부는 다음 날 총목록의 첫 항목에 등록합니다.",
     "requires": {"totalProduced": 50000000000}
+  },
+  {
+    "id": "reading_room_seats",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "열람실 좌석 점검표",
+    "text": "열람실 전 24석의 번호판을 교체했습니다. 폐실 시에는 좌석 번호순으로 열람증을 회수해 주십시오.",
+    "requires": { "totalProduced": 8000 }
+  },
+  {
+    "id": "reading_room_return",
+    "category": "anomalous",
+    "rarity": "anomalous",
+    "title": "열람증 반납처 정정",
+    "text": "제25석의 열람증은 종전과 같이 제24석에서 받습니다. 두 분이 동시에 방문하시는 일은 없습니다.",
+    "requires": { "document": "reading_room_seats", "totalProduced": 500000 },
+    "officeNote": "책상 서랍에 제25석의 열람증이 한 장 남아 있습니다."
+  },
+  {
+    "id": "transfer_ledger",
+    "category": "administrative",
+    "rarity": "common",
+    "title": "집무실 비품 이관 요령",
+    "text": "조직 개편 시 명패는 책상에 남겨 두십시오. 나머지 물품은 배정 부서에서 회수한 뒤 새 설치 대장에 따라 재지급합니다.",
+    "requires": { "totalProduced": 75000000 }
+  },
+  {
+    "id": "transfer_receipt",
+    "category": "correction",
+    "rarity": "rare",
+    "title": "인수자 서명란 정정",
+    "text": "인계자와 인수자의 성명이 같은 경우에도 서명은 두 번 받습니다. 두 번째 서명에는 다음 회차의 발령일을 기재하십시오.",
+    "requires": { "document": "transfer_ledger", "totalProduced": 300000000 }
   }
 ]

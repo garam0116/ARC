@@ -39,6 +39,10 @@ export function settle(state: GameState, content: GameContent, from: number, now
     }
     cursor = next;
   }
+  if (now - from >= 60000 && newIds.length) {
+    for (const record of Object.values(state.discovered)) delete record.inReport;
+    for (const id of newIds) state.discovered[id].inReport = true;
+  }
   return {
     seconds: Math.max(0, now - from) / 1000,
     amount: state.resource - original,

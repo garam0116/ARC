@@ -3,8 +3,7 @@ import { content } from "./content";
 import {
   buyFacility,
   buyUpgrade,
-  clickProduce,
-  getClickValue,
+  getCopyRate,
   getDocumentThreshold,
   getEligibleDocuments,
   getFacilityCost,
@@ -40,12 +39,12 @@ describe("생산과 구매", () => {
     const state = createInitialState(content, 0);
     state.facilities[desk.id] = 2;
     tick(state, content, 2, 0, fixedRng);
-    expect(state.resource).toBeCloseTo(2 * desk.baseProduction * 2);
+    expect(state.resource).toBeCloseTo((1 + 2 * desk.baseProduction) * 2);
 
     state.facilities[desk.id] = 5;
     state.resource = 10_000;
     expect(buyUpgrade(state, content, "pen_distribution")).toBe(true);
-    expect(getProductionPerSecond(state, content)).toBeCloseTo(5 * desk.baseProduction * 2);
+    expect(getProductionPerSecond(state, content)).toBeCloseTo(1 + 5 * desk.baseProduction * 2);
   });
 
   it("조건을 만족하지 않은 업그레이드는 구매할 수 없다", () => {
@@ -60,8 +59,7 @@ describe("문서 발행", () => {
   it("생산량이 기준치에 도달하면 문서를 발행하고 발견 기록을 남긴다", () => {
     const state = createInitialState(content, 0);
     const threshold = content.config.documentThreshold;
-    let event = null;
-    for (let i = 0; i < threshold; i++) event = clickProduce(state, content, 10_000, fixedRng);
+    const event = tick(state, content, threshold, 10_000, fixedRng);
     expect(event?.isNew).toBe(true);
     expect(state.documentsIssued).toBe(1);
     expect(state.discovered[event!.document.id].count).toBe(1);
@@ -136,9 +134,9 @@ describe("문서 발행", () => {
 
   it("새 문서를 발견하면 문서고 보너스로 생산량이 늘어난다", () => {
     const state = createInitialState(content, 0);
-    const before = getClickValue(state, content);
+    const before = getCopyRate(state, content);
     produce(state, content, content.config.documentThreshold, 10_000, fixedRng);
-    expect(getClickValue(state, content)).toBeCloseTo(
+    expect(getCopyRate(state, content)).toBeCloseTo(
       before * (1 + content.config.archiveBonusPerDocument),
     );
   });
@@ -165,14 +163,13 @@ describe("전광판·업무 현황·이정표 문구", () => {
 
   it("업무 현황판은 고정 문구에 현재 수치를 채워 넣는다", () => {
     const state = createInitialState(content, 0);
-    state.clicks = 7;
     const initial = getStatusLines(state, content);
-    expect(initial.some((line) => line.includes("직접 작성 7회"))).toBe(true);
+    expect(initial.some((line) => line.includes("자동 필사 중"))).toBe(true);
     expect(initial.join("\n")).not.toMatch(/[{}]/);
 
     state.facilities.handwriting_desk = 3;
     const later = getStatusLines(state, content);
-    expect(later.some((line) => line.includes("직접 작성"))).toBe(false);
+    expect(later.some((line) => line.includes("자동 필사 중"))).toBe(false);
     expect(later.some((line) => line.includes("수기 기록대 3대"))).toBe(true);
   });
 

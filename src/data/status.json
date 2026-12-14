@@ -2,7 +2,7 @@
   { "id": "status_intake", "text": "접수 기록 누계 {totalProduced}건 · 초당 {perSecond}건 처리" },
   {
     "id": "status_manual",
-    "text": "담당관 직접 작성 {clicks}회 · 자동화 설비 미배정",
+    "text": "담당관 자동 필사 중 · 자동화 설비 미배정",
     "expires": { "facilities": { "handwriting_desk": 1 } }
   },
   {
