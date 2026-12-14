@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/art/seal.png" />
+    <link rel="preload" href="/fonts/Galmuri14.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Galmuri11-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <title>ARC · 국립기록보관소</title>
   </head>
   <body>
@@ -11,47 +13,51 @@
       <div>
         <h1>ARC <span class="muted" id="agency">· 국립기록보관소</span></h1>
         <div id="agency-en" class="small muted">Archives and Records Center</div>
-        <p class="muted small">기록처리과 임시 담당관 · <span id="grade"></span></p>
       </div>
       <p class="slogan">기록되지 않은 것은 존재하지 않는다.</p>
+      <p class="muted small">기록처리과 임시 담당관 · <span id="grade"></span></p>
     </header>
 
     <div id="warning" class="warning" hidden></div>
 
-    <div id="ticker" class="ticker" role="marquee" aria-label="전광판" title="문서 안내는 누르면 문서고에서 열립니다">
-      <span id="ticker-text" class="ticker-text"></span>
+    <div class="bulletin">
+      <strong>기관 공지</strong>
+      <div
+        id="ticker"
+        class="ticker"
+        role="marquee"
+        aria-label="전광판"
+        title="문서 안내는 누르면 문서고에서 열립니다"
+      >
+        <span id="ticker-text" class="ticker-text"></span>
+      </div>
     </div>
-
     <main class="layout">
-      <section class="panel work">
-        <div class="resource">
-          <div class="muted small">보유 <span data-resource-name></span></div>
-          <div class="resource-amount" id="resource-amount">0</div>
-          <div class="muted" id="production-rate">초당 0건</div>
+      <section class="console">
+        <div id="headquarters" class="scene" aria-hidden="true"></div>
+        <div class="readout">
+          <div class="resource">
+            <div class="muted small">보유 <span data-resource-name></span></div>
+            <div class="resource-amount" id="resource-amount">0</div>
+            <div class="muted" id="production-rate">초당 0건</div>
+          </div>
         </div>
+        <div class="action">
+          <button id="write-button" class="write-button" type="button">
+            기록 작성 <span id="click-value">(+1건)</span>
+          </button>
 
-        <button id="write-button" class="write-button" type="button">
-          기록 작성 <span id="click-value">(+1건)</span>
-        </button>
-
-        <div class="progress-label small muted">
-          다음 문서 편철까지 <span id="doc-progress-text"></span>
+          <div class="progress-label small muted">다음 문서 편철까지 <span id="doc-progress-text"></span></div>
+          <div class="progress"><div class="progress-bar" id="doc-progress-bar"></div></div>
         </div>
-        <div class="progress"><div class="progress-bar" id="doc-progress-bar"></div></div>
-
-        <h2>업무 현황</h2>
-        <ul id="status-board" class="status-board"></ul>
-
-        <h2>업무 로그</h2>
-        <ol id="feed" class="feed" aria-live="polite"></ol>
       </section>
-
       <section class="panel side">
         <nav class="tabs" role="tablist">
           <button type="button" role="tab" data-tab="facilities" aria-selected="true">시설</button>
           <button type="button" role="tab" data-tab="upgrades">개선<span id="upgrade-count"></span></button>
           <button type="button" role="tab" data-tab="archive">문서고</button>
           <button type="button" role="tab" data-tab="clearance">인가<span id="points"></span></button>
+          <button type="button" role="tab" data-tab="office">집무실</button>
           <button type="button" role="tab" data-tab="stats">통계</button>
           <button type="button" role="tab" data-tab="settings">설정</button>
         </nav>
@@ -93,14 +99,23 @@
           <div id="memos" class="small"></div>
         </div>
 
+        <div class="tab-panel" data-panel="office" hidden>
+          <h2>담당관 집무실</h2>
+          <div class="desk" aria-hidden="true">
+            <div id="equipment"></div>
+            <span id="nameplate"></span>
+          </div>
+          <p class="small" id="office-note"></p>
+          <ul class="inventory" id="inventory"></ul>
+        </div>
         <div class="tab-panel" data-panel="stats" hidden>
           <dl id="stats" class="stats"></dl>
         </div>
 
         <div class="tab-panel" data-panel="settings" hidden>
           <p class="small">
-            진행 상황은 이 브라우저에 <span id="autosave-seconds"></span>초마다 자동 저장됩니다.
-            브라우저 데이터를 지우거나 다른 브라우저·기기에서 열면 진행 상황이 보이지 않습니다.
+            진행 상황은 이 브라우저에 <span id="autosave-seconds"></span>초마다 자동 저장됩니다. 브라우저 데이터를
+            지우거나 다른 브라우저·기기에서 열면 진행 상황이 보이지 않습니다.
           </p>
           <p class="small muted">마지막 저장: <span id="last-saved">없음</span></p>
           <div class="settings-actions">
@@ -109,6 +124,16 @@
           </div>
         </div>
       </section>
+      <aside>
+        <section class="board">
+          <h2>업무 현황</h2>
+          <ul id="status-board" class="status-board"></ul>
+        </section>
+        <section class="log">
+          <h2>업무 로그</h2>
+          <ol id="feed" class="feed" aria-live="polite"></ol>
+        </section>
+      </aside>
     </main>
 
     <dialog id="handover" aria-labelledby="report-title">

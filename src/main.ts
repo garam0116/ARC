@@ -285,6 +285,10 @@ for (const facility of content.facilities) {
     render();
   });
   row.append(info, button);
+  const icon = el("img", "facility-icon");
+  icon.alt = "";
+  icon.src = `${import.meta.env.BASE_URL}art/${facility.id}.png`;
+  row.prepend(icon);
   $("facility-list").append(row);
   facilityRows.set(facility.id, { item: row, owned, production, button });
 }
@@ -421,6 +425,39 @@ function renderArchive(): void {
 
 // ---------- 인가와 업무 인계 ----------
 
+// 집무실은 기존 시설과 인가 기록에서 복원합니다.
+const furnishings: Record<string, string> = {
+  handwriting_desk: "필기구",
+  typing_room: "타자기",
+  printing_department: "출력물",
+  repository: "문서함",
+  central_server: "전산 장치",
+};
+
+const officeItems = content.facilities.flatMap(({ id, name }) => {
+  if (!furnishings[id]) return [];
+  const image = el("img", "");
+  image.alt = "";
+  image.src = `${import.meta.env.BASE_URL}art/office/${id}.png`;
+  $("equipment").append(image);
+  const label = el("li", "small");
+  const status = el("span", "muted");
+  label.append(el("strong", "", furnishings[id]), status);
+  $("inventory").append(label);
+  return [{ id, name, image, label, status }];
+});
+
+function renderOffice(): void {
+  for (const { id, name, image, label, status } of officeItems) {
+    const owned = state.facilities[id] > 0;
+    if (label.dataset.owned === String(owned)) continue;
+    label.dataset.owned = String(owned);
+    image.hidden = !owned;
+    label.classList.toggle("installed", owned);
+    status.textContent = owned ? "비치 완료" : `${name} 설치 시`;
+  }
+}
+
 let clearanceKey = "";
 function renderClearance(): void {
   const level = earnedPoints(state);
@@ -435,6 +472,12 @@ function renderClearance(): void {
   const grade = rank ? `${rank.grade}급 인가 · ${rank.duty}` : "미인가";
   const balance = points(state);
   $("grade").textContent = grade;
+  $("headquarters").dataset.stage = level === 0 ? "early" : level >= 3 ? "expanded" : "standard";
+  $("nameplate").hidden = !rank;
+  $("nameplate").textContent = rank ? `${rank.grade}급 · ${rank.duty}` : "";
+  $("office-note").textContent = rank
+    ? rank.memo.split("\n")[0]
+    : "첫 인가를 받으면 책상에 담당관 명패가 놓입니다.";
   $("rank-title").textContent = `${grade} ／ 잔여 ${balance}점`;
   $("points").textContent = balance ? ` (${balance})` : "";
   const internal = rank?.grade === 1;
@@ -591,6 +634,7 @@ function render(): void {
   renderWorkArea();
   renderStatusBoard();
   renderFacilities();
+  renderOffice();
   renderUpgrades();
   renderStats();
   if (archiveDirty) renderArchive();
