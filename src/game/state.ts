@@ -16,6 +16,7 @@ export function createInitialState(content: GameContent, now: number): GameState
     lastDocumentAt: 0,
     facilities,
     upgrades: [],
+    previousUpgrades: [],
     permits: [],
     discovered: {},
     createdAt: now,

@@ -23,6 +23,7 @@ import {
   tick,
   type DocumentEvent,
 } from "./game/logic";
+import { exportBackup, readBackup } from "./game/backup";
 import { clearSave, loadGame, saveGame, watchSave, type KeyValueStorage } from "./game/save";
 import { createInitialState } from "./game/state";
 import type { CategoryId, DocumentDef, RarityId } from "./game/types";
@@ -350,9 +351,10 @@ function renderStatusBoard(): void {
 
 // ---------- 시설 ----------
 
+type PurchaseOption = { button: HTMLButtonElement; increase: HTMLElement };
 const facilityRows = new Map<
   string,
-  { item: HTMLElement; owned: HTMLElement; production: HTMLElement; buttons: Map<Quantity, HTMLButtonElement> }
+  { item: HTMLElement; owned: HTMLElement; production: HTMLElement; buttons: Map<Quantity, PurchaseOption> }
 >();
 
 for (const facility of content.facilities) {
@@ -364,7 +366,7 @@ for (const facility of content.facilities) {
   const production = el("div", "small muted");
   info.append(title, el("div", "small", facility.description), production);
   const actions = el("div", "quick-buy");
-  const buttons = new Map<Quantity, HTMLButtonElement>();
+  const buttons = new Map<Quantity, PurchaseOption>();
   for (const quantity of [1, 10, "max"] as const) {
     const button = el("button", "buy");
     button.type = "button";
@@ -377,8 +379,12 @@ for (const facility of content.facilities) {
       save("auto");
       render();
     };
-    buttons.set(quantity, button);
-    actions.append(button);
+    const option = el("div", "buy-option");
+    const increase = el("span", "muted");
+    increase.setAttribute("aria-hidden", "true");
+    buttons.set(quantity, { button, increase });
+    option.append(button, increase);
+    actions.append(option);
   }
   row.append(info, actions);
   const icon = el("img", "facility-icon");
@@ -408,14 +414,17 @@ function renderFacilities(): void {
     const total = getFacilityProduction(state, content, facility);
     const perUnit = getFacilityProduction(state, content, facility, 1) * (1 + copyShare(state, content));
     row.owned.textContent = `보유 ${owned}`;
-    row.production.textContent = `추가 설치 시 초당 +${formatNumber(perUnit, true)}${unit}/대 · 시설 합계 초당 ${formatNumber(total, true)}${unit}`;
-    for (const [quantity, button] of row.buttons) {
+    row.production.textContent = `대당 +${formatNumber(perUnit, true)}${unit}/초 · 합계 ${formatNumber(total, true)}${unit}/초`;
+    for (const [quantity, { button, increase }] of row.buttons) {
       const { cost, count } = quoteFacility(state, facility, quantity);
       const label = quantity === "max" ? `최대 ${count}` : `+${count}`;
-      const text = label + "\n" + (count ? formatNumber(cost) + unit + "\n+" + formatNumber(count * perUnit, true) + "건/초" : "—");
-      if (button.textContent !== text) {
+      const text = label + "\n" + (count ? formatNumber(cost) + unit : "—");
+      const delta = count ? `+${formatNumber(count * perUnit, true)}건/초` : "—";
+      if (button.textContent !== text || increase.textContent !== delta) {
+        increase.textContent = delta;
         button.textContent = text;
         button.title = `${facility.name} ${count}개 설치 · 합계 ${cost.toLocaleString("ko-KR")}건 · 초당 +${formatNumber(count * perUnit, true)}건`;
+        button.setAttribute("aria-label", button.title);
       }
       button.disabled = !count || state.resource < cost;
     }
@@ -428,7 +437,7 @@ let renderedUpgradeKey: string | null = null;
 const upgradeButtons = new Map<string, HTMLButtonElement>();
 
 function renderUpgrades(): void {
-  const upcoming = content.upgrades.find(u => (u.requires?.totalProduced ?? 0) > state.totalProduced);
+  const upcoming = content.upgrades.find(u => !state.upgrades.includes(u.id) && (u.requires?.totalProduced ?? 0) > state.totalProduced);
   const target = upcoming?.requires?.totalProduced;
   $("next-upgrade").textContent = upcoming && target
     ? `다음 실적 목표 · ${upcoming.name}까지 ${formatNumber(Math.ceil(target - state.totalProduced))}건`
@@ -485,7 +494,10 @@ function showDetail(open: boolean): void {
   archivePages.fit();
   archivePages.go(open ? 0 : listPage);
 }
-$("back-list").onclick = () => showDetail(false);
+$("back-list").onclick = () => {
+  showDetail(false);
+  $("archive-list").querySelector<HTMLButtonElement>(".selected button")?.focus({ preventScroll: true });
+};
 
 const archiveFilter = $("archive-filter") as HTMLSelectElement;
 
@@ -514,6 +526,7 @@ function readDocument(id: string): void {
   showDetail(true);
   renderArchive();
   archivePages.go(0);
+  $("back-list").focus({ preventScroll: true });
 }
 
 function renderArchive(): void {
@@ -635,7 +648,9 @@ function renderOfficeNote(): void {
   history.hidden = !state.reforms;
   history.textContent = `개편 ${state.reforms}회 · 명패는 유지되며 비품은 시설을 다시 설치하면 돌아옵니다.`;
   const slip = $("office-slip");
-  const note = content.documents.find(doc => doc.officeNote && state.discovered[doc.id])?.officeNote;
+  const note = content.documents
+    .filter(doc => doc.officeNote && state.discovered[doc.id])
+    .sort((a, b) => state.discovered[b.id].firstSeenAt - state.discovered[a.id].firstSeenAt)[0]?.officeNote;
   slip.hidden = !effects.checked || !note;
   slip.textContent = effects.checked ? note ?? "" : "";
 }
@@ -765,7 +780,11 @@ const projects = research.map(project => {
   info.append(name, el("div", "small muted", project.description));
   const button = el("button", "buy");
   button.onclick = () => {
+    const prior = state.upgrades.length;
     if (!study(state, project.id)) return;
+    if (project.id === "continuity") {
+      pushSystemMessage(`개선안 승계 연구 완료 · 직전 회차 개선안 ${state.upgrades.length - prior}건 복원`, "notice");
+    }
     save("auto");
     render();
   };
@@ -779,6 +798,7 @@ $("read-memo").onclick = () => {
   $("memos").scrollIntoView({ block: "nearest" });
 };
 
+let lastGoals = "";
 function renderReform(): void {
   $("read-memo").hidden = earnedPoints(state) < ranks.length;
   const next = content.documents
@@ -792,16 +812,38 @@ function renderReform(): void {
     : "누적 실적으로 열리는 다음 문서가 없습니다.";
   const gain = reward(state);
   const target = threshold * (gain + 1) ** 2;
+  if (($("reform-options") as HTMLDetailsElement).open) {
+    const goals = [1, 2, 3].map(step => {
+      const points = gain + step;
+      const at = threshold * points ** 2;
+      const unlocked = next.filter(value => value <= at).length;
+      return `${formatNumber(at)}건 · 연구점 ${points}점 · 새 추첨 대상 ${unlocked}종`;
+    });
+    const key = goals.join("|");
+    if (lastGoals !== key) {
+      $("reform-targets").replaceChildren(...goals.map(goal => el("li", "", goal)));
+      lastGoals = key;
+    }
+  }
   $("reward").textContent = gain ? ` (+${gain})` : "";
   $("reform-goal").textContent = `이번 회차 누적 ${formatNumber(state.totalProduced)}건 · ${gain + 1}점까지 ${formatNumber(Math.ceil(target - state.totalProduced))}건 남음 (목표 ${formatNumber(target)}건)`;
+  const policy = state.research.continuity
+    ? `개선안 ${state.upgrades.length}건은 그대로 시행합니다.`
+    : "개선안은 초기화되며 ‘개선안 승계’ 연구로 복원할 수 있습니다.";
+  $("rules").textContent = `개편하면 보유 기록, 이번 회차 실적·편철 수와 시설이 초기화됩니다. ${policy} 문서고와 발견 이력, 인가 등급과 배정, 연구점과 영구 연구는 유지됩니다.`;
   reformButton.disabled = !gain || !savingEnabled;
   reformButton.textContent = gain ? `조직 개편 · 연구점 +${gain}` : `누적 ${formatNumber(threshold)}건부터 개편 가능`;
   $("research-title").textContent = `영구 연구 · 잔여 ${state.credits}점 · 개편 ${state.reforms}회`;
   for (const { project, name, button } of projects) {
     const level = state.research[project.id] ?? 0;
+    const done = level >= (project.maxLevel ?? Infinity);
     name.textContent = `${project.name} · ${level}단계`;
-    button.textContent = `연구 ${level + 1}점`;
-    button.disabled = state.credits <= level;
+    if (project.id === "continuity") {
+      const pending = state.previousUpgrades.filter(id => !state.upgrades.includes(id)).length;
+      name.textContent = done ? `${project.name} · 자동 적용 중` : `${project.name} · 지금 복원 가능 ${pending}건`;
+    }
+    button.textContent = done ? "연구 완료" : `연구 ${level + 1}점`;
+    button.disabled = done || state.credits <= level;
   }
 }
 
@@ -844,6 +886,66 @@ function renderStats(): void {
   stats.replaceChildren();
   for (const [label, value] of rows) stats.append(el("dt", "", label), el("dd", "", value));
 }
+
+// ---------- 표시와 백업 ----------
+
+const largeText = $("large-text") as HTMLInputElement;
+try { largeText.checked = storage.getItem("arc-large-text") === "on"; } catch { /* 저장 차단 */ }
+function applyTextSize() {
+  document.body.classList.toggle("large-text", largeText.checked);
+  archivePages.fit();
+}
+largeText.onchange = () => {
+  applyTextSize();
+  try { storage.setItem("arc-large-text", largeText.checked ? "on" : "off"); } catch { /* 이번 접속만 적용 */ }
+};
+applyTextSize();
+
+const backupStatus = $("backup-status");
+const backupFile = $("backup-file") as HTMLInputElement;
+$("export-backup").onclick = async () => {
+  try {
+    const now = Date.now();
+    const data = await exportBackup(state, now);
+    const link = el("a");
+    link.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    link.download = `ARC-${now}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    backupStatus.textContent = "백업 다운로드를 요청했습니다. 다운로드 폴더를 확인하십시오.";
+  } catch {
+    backupStatus.textContent = "백업 파일을 만들 수 없습니다. HTTPS 연결과 브라우저 설정을 확인하십시오.";
+  }
+};
+$("import-backup").onclick = () => backupFile.click();
+backupFile.onchange = async () => {
+  const file = backupFile.files?.[0];
+  backupFile.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 1024 * 1024) throw Error("파일 용량 초과");
+    const backup = await readBackup(await file.text(), content, Date.now());
+    const summary = `${formatDateTime(backup.savedAt)} · 개편 ${backup.state.reforms}회 · 문서 ${Object.keys(backup.state.discovered).length}종`;
+    if (!savingEnabled) {
+      backupStatus.textContent = "저장이 중지되어 복원할 수 없습니다. 상단 경고를 확인하십시오.";
+      return;
+    }
+    if (!window.confirm(`${summary}
+현재 진행을 백업으로 교체하고 백업 시점부터 부재 실적을 계산합니다. 계속하시겠습니까?`)) {
+      backupStatus.textContent = "복원을 취소했습니다.";
+      return;
+    }
+    if (!saveGame(storage, backup.state, backup.savedAt)) {
+      backupStatus.textContent = "저장에 실패해 복원을 중단했습니다.";
+      return;
+    }
+    // 페이지 종료 시 이전 상태가 복원본을 덮어쓰지 않게 한다.
+    savingEnabled = false;
+    window.location.reload();
+  } catch {
+    backupStatus.textContent = "복원할 수 없습니다. ARC 백업 파일과 기기 시각을 확인하십시오.";
+  }
+};
 
 // ---------- 저장 ----------
 

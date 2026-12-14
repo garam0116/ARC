@@ -108,7 +108,12 @@
             <button id="read-memo" hidden>1급 내부 회람 열기</button>
             <p class="small" id="next-document"></p>
             <p id="reform-goal" class="small"></p>
-            <p class="small" id="rules">개편하면 보유 기록, 이번 회차 실적·편철 수, 시설과 개선안이 초기화됩니다. 문서고와 발견 이력, 인가 등급과 배정, 연구점과 영구 연구는 유지됩니다.</p>
+            <details id="reform-options">
+              <summary>다음 세 개편 목표 비교</summary>
+              <ul class="small" id="reform-targets"></ul>
+              <p class="small muted">현재 시설·개선안·선행 문서 기준입니다. 추첨 대상이 되어도 바로 편철되지는 않습니다.</p>
+            </details>
+            <p class="small" id="rules"></p>
             <button id="reform" type="button"></button>
             <h2 id="research-title"></h2>
             <ul class="item-list" id="research"></ul>
@@ -119,6 +124,7 @@
           </div>
 
           <div class="tab-panel" data-panel="settings" hidden>
+            <label class="small"><input type="checkbox" id="large-text"> 목록과 본문 크게 보기</label><br>
             <label class="small"><input type="checkbox" id="office-effects" checked> 집무실 이상 문구 표시</label>
             <p class="small">
               진행 상황은 이 브라우저에 <span id="autosave-seconds"></span>초마다 자동 저장됩니다. 브라우저 데이터를
@@ -127,8 +133,12 @@
             <p class="small muted">마지막 저장: <span id="last-saved">없음</span></p>
             <div class="settings-actions">
               <button id="save-button" type="button">지금 저장</button>
+              <button id="export-backup" type="button">백업 다운로드</button>
+              <button id="import-backup" type="button">백업 복원</button>
+              <input type="file" id="backup-file" accept=".json,application/json" hidden>
               <button id="reset-button" type="button" class="danger">진행 초기화</button>
             </div>
+            <p class="small" id="backup-status" role="status">다른 기기에서는 내려받은 JSON 파일로 진행을 복원할 수 있습니다.</p>
           </div>
         </div>
         <div class="pane" id="archive-pages" data-panel="archive" hidden>

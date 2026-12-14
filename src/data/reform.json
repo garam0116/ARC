@@ -2,6 +2,7 @@
   "threshold": 100000000,
   "research": [
     { "id": "manual", "name": "표준 필사법", "description": "단계마다 기본 필사량 +100% · 시설 처리량의 15% 추가 필사", "bonus": 1 },
-    { "id": "network", "name": "공동 처리망", "description": "단계마다 시설 생산량 +50%", "bonus": 0.5 }
+    { "id": "network", "name": "공동 처리망", "description": "단계마다 시설 생산량 +50%", "bonus": 0.5 },
+    { "id": "continuity", "name": "개선안 승계", "description": "직전 회차의 개선안을 즉시 무료로 복원합니다. 이후 개편 때도 자동으로 이어집니다.", "maxLevel": 1 }
   ]
 }

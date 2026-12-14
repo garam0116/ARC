@@ -14,11 +14,15 @@ export function researchMultiplier(state: GameState, id: string): number {
 }
 
 export function study(state: GameState, id: string): boolean {
-  if (!research.some(entry => entry.id === id)) return false;
+  const project = research.find(entry => entry.id === id);
+  if (!project) return false;
   const cost = (state.research[id] ?? 0) + 1;
-  if (state.credits < cost) return false;
+  if (state.credits < cost || cost > (project.maxLevel ?? Infinity)) return false;
   state.credits -= cost;
   state.research[id] = cost;
+  if (id === "continuity") {
+    state.upgrades = [...new Set([...state.upgrades, ...state.previousUpgrades])];
+  }
   return true;
 }
 
@@ -28,6 +32,8 @@ export function reform(state: GameState, content: GameContent, now: number): Gam
   return {
     ...createInitialState(content, now),
     reforms: state.reforms + 1,
+    previousUpgrades: [...state.upgrades],
+    upgrades: state.research.continuity ? [...state.upgrades] : [],
     credits: state.credits + gain,
     research: { ...state.research },
     discovered: structuredClone(state.discovered),
