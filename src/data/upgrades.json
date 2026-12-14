@@ -70,5 +70,77 @@
     "effect": { "type": "facilityMultiplier", "facilityId": "central_server", "value": 2 },
     "announcement": "개선안 시행 — 야간 접수분을 일괄 대조합니다. 당직자는 아침에 불일치 목록만 확인하십시오.",
     "requires": { "facilities": { "central_server": 3 } }
+  },
+  {
+    "id": "district_1",
+    "name": "접수 창구 통합",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 500000,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 접수 창구 통합. 분소에서 접수한 서류에도 본청 번호를 부여합니다.",
+    "requires": {"totalProduced": 1500000}
+  },
+  {
+    "id": "district_2",
+    "name": "보존 기한 일괄 심사",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 1666666,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 보존 기한 일괄 심사. 같은 날 만료되는 기록을 한 장의 심사표에 기재합니다.",
+    "requires": {"totalProduced": 5000000}
+  },
+  {
+    "id": "district_3",
+    "name": "권역별 분산 처리",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 6666666,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 권역별 분산 처리. 접수량에 따라 관할 구역을 매일 조정합니다.",
+    "requires": {"totalProduced": 20000000}
+  },
+  {
+    "id": "district_4",
+    "name": "무인 이관 승인",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 16666666,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 무인 이관 승인. 봉인 번호가 일치하는 상자에 한해 입고 절차를 자동 승인합니다.",
+    "requires": {"totalProduced": 50000000}
+  },
+  {
+    "id": "district_5",
+    "name": "통합 대장 복제",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 66666666,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 통합 대장 복제. 원본과 열람본을 동시에 작성합니다.",
+    "requires": {"totalProduced": 200000000}
+  },
+  {
+    "id": "district_6",
+    "name": "광역 기록망 연계",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 333333333,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 광역 기록망 연계. 본청과 모든 분소의 마감 시간을 통일합니다.",
+    "requires": {"totalProduced": 1000000000}
+  },
+  {
+    "id": "district_7",
+    "name": "장기 보존층 증설",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 3333333333,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 장기 보존층 증설. 보존 연도별로 전용 서가를 배정합니다.",
+    "requires": {"totalProduced": 10000000000}
+  },
+  {
+    "id": "district_8",
+    "name": "총목록 자동 편찬",
+    "description": "모든 시설의 생산량이 50% 증가합니다.",
+    "cost": 16666666666,
+    "effect": {"type": "autoMultiplier", "value": 1.5},
+    "announcement": "개선안 시행 — 총목록 자동 편찬. 색인 갱신과 동시에 총목록을 발행합니다.",
+    "requires": {"totalProduced": 50000000000}
   }
 ]

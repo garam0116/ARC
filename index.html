@@ -32,6 +32,12 @@
         <span id="ticker-text" class="ticker-text"></span>
       </div>
     </div>
+    <aside id="notice" hidden aria-label="신규 편철">
+      <strong>● 신규</strong>
+      <button id="open-doc" aria-live="polite"></button>
+      <button id="dismiss">닫기</button>
+      <button id="dismiss-all">모두 닫기</button>
+    </aside>
     <main class="layout">
       <section class="console">
         <div id="headquarters" class="scene" aria-hidden="true"></div>
@@ -58,6 +64,7 @@
           <button type="button" role="tab" data-tab="archive">문서고</button>
           <button type="button" role="tab" data-tab="clearance">인가<span id="points"></span></button>
           <button type="button" role="tab" data-tab="office">집무실</button>
+          <button type="button" role="tab" data-tab="reform">개편<span id="reward"></span></button>
           <button type="button" role="tab" data-tab="stats">통계</button>
           <button type="button" role="tab" data-tab="settings">설정</button>
         </nav>
@@ -68,6 +75,7 @@
         </div>
 
         <div class="tab-panel" data-panel="upgrades" hidden>
+          <p id="next-upgrade" class="small muted"></p>
           <ul id="upgrade-list" class="item-list"></ul>
           <p id="upgrade-empty" class="muted small">현재 승인 가능한 개선안이 없습니다.</p>
           <h3 class="small muted">시행 중인 개선안</h3>
@@ -108,6 +116,15 @@
           <p class="small" id="office-note"></p>
           <ul class="inventory" id="inventory"></ul>
         </div>
+        <div class="tab-panel" data-panel="reform" hidden>
+          <h2>조직 개편</h2>
+          <p id="reform-goal" class="small"></p>
+          <p class="small" id="rules">개편하면 보유 기록, 이번 회차 실적·클릭·편철 수, 시설과 개선안이 초기화됩니다. 문서고와 발견 이력, 인가 등급과 배정, 연구점과 영구 연구는 유지됩니다.</p>
+          <button id="reform" type="button"></button>
+          <h2 id="research-title"></h2>
+          <ul class="item-list" id="research"></ul>
+        </div>
+
         <div class="tab-panel" data-panel="stats" hidden>
           <dl id="stats" class="stats"></dl>
         </div>

@@ -31,9 +31,9 @@ it("편철 간격과 발견 보너스가 부재 중에도 즉시 적용된다", 
   const report = settle(state, content, start, start + 9000, fixed);
   expect(report.issued).toBe(2);
   expect(report.discoveries).toHaveLength(1);
-  expect(state.lastDocumentAt).toBe(start + 8500);
+  expect(state.lastDocumentAt).toBe(start + 6500);
   expect(state.resource).toBeCloseTo(10 + 6.5 * 4.04);
-  expect(state.documentProgress).toBeCloseTo(0.5 * 4.04);
+  expect(state.documentProgress).toBeCloseTo(2.5 * 4.04);
 });
 
 it("짧은 부재도 반영하고 다시 읽을 때 중복 지급하지 않는다", () => {

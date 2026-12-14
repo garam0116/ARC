@@ -1,0 +1,7 @@
+{
+  "threshold": 100000000,
+  "research": [
+    { "id": "manual", "name": "표준 필사법", "description": "단계마다 직접 작성량 +100%", "bonus": 1 },
+    { "id": "network", "name": "공동 처리망", "description": "단계마다 시설 생산량 +50%", "bonus": 0.5 }
+  ]
+}

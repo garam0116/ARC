@@ -187,4 +187,4 @@
 - `src/data/ticker.json`: 전광판에 흘러가는 짧은 안내 문구입니다. 수집 대상이 아니며, `requires`/`expires`로 진행 단계별 문구를 바꿉니다. 한 줄로 읽히도록 1~2문장으로 씁니다.
 - `src/data/status.json`: 업무 현황판의 고정 문구입니다. 자리표시자 `{totalProduced}`, `{perSecond}`, `{clicks}`, `{documentsIssued}`, `{discovered}`, `{documentTotal}`, `{archiveBonus}`, `{upgrades}`, `{resource}`, `{facility.<시설ID>}`(보유 수), `{rate.<시설ID>}`(초당 생산)를 쓸 수 있습니다. 모르는 이름은 `npm test`가 잡아냅니다.
 - `upgrades.json`의 `announcement`: 개선안을 시행한 순간 업무 로그에 출력됩니다. "개선안 시행 — 이름." 뒤에 바뀐 절차를 건조하게 적습니다.
-- `facilities.json`의 `milestones`: `{ "count": 10, "text": "…" }` 형식으로, 보유 수가 정확히 `count`가 되는 순간 업무 로그에 한 번 출력됩니다.
+- `facilities.json`의 `milestones`: `{ "count": 10, "text": "…" }` 형식으로, 이전 보유 수보다 크고 구매 후 보유 수 이하인 모든 `count`에 대해 업무 로그에 한 번 출력됩니다.

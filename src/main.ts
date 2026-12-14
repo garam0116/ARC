@@ -1,4 +1,5 @@
-import { authorize, earnedPoints, permits, points, ranks } from "./game/clearance";
+import { reform, research, reward, study, threshold } from "./game/reform";
+import { authorize, bonus, earnedPoints, permits, points, ranks } from "./game/clearance";
 import { settle } from "./game/offline";
 import "./style.css";
 import { content } from "./game/content";
@@ -6,12 +7,13 @@ import {
   buyFacility,
   buyUpgrade,
   clickProduce,
+  crossedMilestones,
   getArchiveMultiplier,
   getAvailableUpgrades,
   getClickValue,
   getDocumentThreshold,
-  getFacilityCost,
-  getFacilityMilestone,
+  quoteFacility,
+  type Quantity,
   getFacilityProduction,
   getProductionPerSecond,
   getStatusLines,
@@ -84,9 +86,11 @@ function pushSystemMessage(message: string, tone: Tone = "normal"): HTMLLIElemen
 }
 
 function openInArchive(documentId: string): void {
+  archiveFilter.value = "all";
   selectedDocumentId = documentId;
   showTab("archive");
   renderArchive();
+  $("archive-detail").scrollIntoView({ block: "nearest" });
 }
 
 function rarityLabel(doc: DocumentDef): string {
@@ -96,6 +100,54 @@ function rarityLabel(doc: DocumentDef): string {
 function categoryLabel(category: CategoryId): string {
   return config.categories[category];
 }
+
+const notices: DocumentDef[] = [];
+const notice = $("notice");
+const handover = $("handover") as HTMLDialogElement;
+let dismissTimer: number | undefined;
+
+function scheduleDismiss(): void {
+  window.clearTimeout(dismissTimer);
+  if (notice.hidden || document.hidden || notice.matches(":hover, :focus-within")) return;
+  dismissTimer = window.setTimeout(dismissNotice, 7000);
+}
+
+function showNotice(restart = true): void {
+  if (restart) window.clearTimeout(dismissTimer);
+  const doc = notices[0];
+  notice.hidden = !doc || handover.open || document.hidden;
+  if (notice.hidden) return;
+  $("open-doc").textContent = doc.title + " ↗";
+  $("open-doc").title = `${categoryLabel(doc.category)} · ${rarityLabel(doc)} · 문서고에서 읽기`;
+  $("dismiss").textContent = notices.length > 1 ? `다음 (${notices.length - 1})` : "닫기";
+  $("dismiss-all").hidden = notices.length < 2;
+  if (restart) scheduleDismiss();
+}
+
+function dismissNotice(): void {
+  notices.shift();
+  showNotice();
+}
+
+function queueNotice(doc: DocumentDef): void {
+  notices.push(doc);
+  showNotice(notices.length === 1);
+}
+
+$("open-doc").onclick = () => {
+  openInArchive(notices[0].id);
+  dismissNotice();
+};
+$("dismiss").onclick = dismissNotice;
+$("dismiss-all").onclick = () => {
+  notices.length = 0;
+  showNotice();
+};
+notice.addEventListener("focusin", () => window.clearTimeout(dismissTimer));
+notice.onmouseenter = () => window.clearTimeout(dismissTimer);
+notice.onmouseleave = scheduleDismiss;
+notice.addEventListener("focusout", () => queueMicrotask(scheduleDismiss));
+handover.onclose = () => showNotice();
 
 function pushDocument(event: DocumentEvent): void {
   const { document: doc, isNew } = event;
@@ -113,7 +165,7 @@ function pushDocument(event: DocumentEvent): void {
 }
 
 function archiveBonusPercent(): number {
-  return Math.round(config.archiveBonusPerDocument * 100);
+  return Math.round((config.archiveBonusPerDocument + bonus(state, "preservation")) * 100);
 }
 
 /**
@@ -123,7 +175,11 @@ function archiveBonusPercent(): number {
 function handleDocument(event: DocumentEvent | null): void {
   if (!event) return;
   const { document: doc, isNew } = event;
-  if (isNew) archiveDirty = true;
+  if (isNew) {
+    archiveDirty = true;
+    queueNotice(doc);
+    save("auto");
+  }
   if (isNew && doc.rarity !== "common") {
     pushDocument(event);
     return;
@@ -232,15 +288,19 @@ $("write-button").addEventListener("click", () => {
 
 function renderWorkArea(): void {
   $("resource-amount").textContent = `${formatNumber(state.resource)}${unit}`;
-  $("production-rate").textContent =
-    `초당 ${formatNumber(getProductionPerSecond(state, content), true)}${unit}`;
+  const rate = getProductionPerSecond(state, content);
+  $("production-rate").textContent = `초당 ${formatNumber(rate, true)}${unit}`;
   $("click-value").textContent = `(+${formatNumber(getClickValue(state, content), true)}${unit})`;
-  const threshold = getDocumentThreshold(state, content);
+  const threshold = getDocumentThreshold(state, content, rate);
   const progress = Math.min(state.documentProgress / threshold, 1);
   $("doc-progress-bar").style.width = `${progress * 100}%`;
   const remaining = Math.max(threshold - state.documentProgress, 0);
-  $("doc-progress-text").textContent =
-    remaining > 0 ? `${formatNumber(remaining, true)}${unit}` : "처리 대기 중";
+  const cooldown = (state.lastDocumentAt + config.documentCooldownMs - Date.now()) / 1000;
+  const seconds = Math.ceil(Math.max(cooldown, rate ? remaining / rate : 0));
+  const eta = rate && seconds > 0 ? ` · 약 ${seconds}초` : "";
+  $("doc-progress-text").textContent = remaining > 0
+    ? `${formatNumber(Math.ceil(remaining))}${unit}${eta}`
+    : `처리 대기 중${eta}`;
 }
 
 // ---------- 업무 현황판 ----------
@@ -265,7 +325,7 @@ function renderStatusBoard(): void {
 
 const facilityRows = new Map<
   string,
-  { item: HTMLElement; owned: HTMLElement; production: HTMLElement; button: HTMLButtonElement }
+  { item: HTMLElement; owned: HTMLElement; production: HTMLElement; buttons: Map<Quantity, HTMLButtonElement> }
 >();
 
 for (const facility of content.facilities) {
@@ -276,21 +336,30 @@ for (const facility of content.facilities) {
   title.append(el("strong", "", facility.name), owned);
   const production = el("div", "small muted");
   info.append(title, el("div", "small", facility.description), production);
-  const button = el("button", "buy");
-  button.type = "button";
-  button.addEventListener("click", () => {
-    if (!buyFacility(state, content, facility.id)) return;
-    const milestone = getFacilityMilestone(content, facility.id, state.facilities[facility.id]);
-    if (milestone) pushSystemMessage(milestone, "notice");
-    render();
-  });
-  row.append(info, button);
+  const actions = el("div", "quick-buy");
+  const buttons = new Map<Quantity, HTMLButtonElement>();
+  for (const quantity of [1, 10, "max"] as const) {
+    const button = el("button", "buy");
+    button.type = "button";
+    button.onclick = () => {
+      const previous = state.facilities[facility.id];
+      if (!buyFacility(state, content, facility.id, quantity)) return;
+      for (const message of crossedMilestones(facility, previous, state.facilities[facility.id])) {
+        pushSystemMessage(message, "notice");
+      }
+      save("auto");
+      render();
+    };
+    buttons.set(quantity, button);
+    actions.append(button);
+  }
+  row.append(info, actions);
   const icon = el("img", "facility-icon");
   icon.alt = "";
   icon.src = `${import.meta.env.BASE_URL}art/${facility.id}.png`;
   row.prepend(icon);
   $("facility-list").append(row);
-  facilityRows.set(facility.id, { item: row, owned, production, button });
+  facilityRows.set(facility.id, { item: row, owned, production, buttons });
 }
 
 function renderFacilities(): void {
@@ -309,21 +378,33 @@ function renderFacilities(): void {
       continue;
     }
     const owned = state.facilities[facility.id] ?? 0;
-    const cost = getFacilityCost(facility, owned);
     const total = getFacilityProduction(state, content, facility);
     row.owned.textContent = `보유 ${owned}`;
     row.production.textContent = `1개당 기본 초당 ${formatNumber(facility.baseProduction, true)}${unit} · 현재 합계 초당 ${formatNumber(total, true)}${unit}`;
-    row.button.textContent = `설치 ${formatNumber(cost)}${unit}`;
-    row.button.disabled = state.resource < cost;
+    for (const [quantity, button] of row.buttons) {
+      const { cost, count } = quoteFacility(state, facility, quantity);
+      const label = quantity === "max" ? `최대 ${count}` : `+${count}`;
+      const text = label + "\n" + (count ? formatNumber(cost) + unit : "—");
+      if (button.textContent !== text) {
+        button.textContent = text;
+        button.title = `${facility.name} ${count}개 설치 · 합계 ${cost.toLocaleString("ko-KR")}건`;
+      }
+      button.disabled = !count || state.resource < cost;
+    }
   }
 }
 
 // ---------- 개선 ----------
 
-let renderedUpgradeKey = "";
+let renderedUpgradeKey: string | null = null;
 const upgradeButtons = new Map<string, HTMLButtonElement>();
 
 function renderUpgrades(): void {
+  const upcoming = content.upgrades.find(u => (u.requires?.totalProduced ?? 0) > state.totalProduced);
+  const target = upcoming?.requires?.totalProduced;
+  $("next-upgrade").textContent = upcoming && target
+    ? `다음 실적 목표 · ${upcoming.name}까지 ${formatNumber(Math.ceil(target - state.totalProduced))}건`
+    : "";
   const available = getAvailableUpgrades(state, content);
   const affordable = available.filter((upgrade) => state.resource >= upgrade.cost).length;
   $("upgrade-count").textContent = affordable ? ` (${affordable})` : "";
@@ -518,7 +599,14 @@ function resume(from: number, now: number): void {
   lastTickAt = now;
   archiveDirty = true;
   save("auto");
-  if (report.seconds < 60 || !report.amount) return;
+  for (const id of report.newIds) {
+    const doc = content.documents.find(entry => entry.id === id);
+    if (doc) notices.push(doc);
+  }
+  if (report.seconds < 60 || !report.amount) {
+    showNotice();
+    return;
+  }
   const stats = $("report-stats");
   stats.replaceChildren();
   const changes = getAvailableUpgrades(state, content).filter((u) => !before.has(u.id));
@@ -536,9 +624,62 @@ function resume(from: number, now: number): void {
   if (report.gained) notes.append(el("p", "", `${ranks[earnedPoints(state) - 1].grade}급 인가 승인. 내부 회람을 확인하십시오.`));
   if (changes.length) notes.append(el("p", "", changes.map((u) => u.name).join(" · ")));
   if (report.discoveries.length) notes.append(el("p", "muted", report.discoveries.join(" · ")));
-  const dialog = $("handover") as HTMLDialogElement;
-  if (!dialog.open) dialog.showModal();
+  if (!handover.open) handover.showModal();
+  showNotice();
 }
+
+// ---------- 조직 개편 ----------
+
+const reformButton = $("reform") as HTMLButtonElement;
+const projects = research.map(project => {
+  const row = el("li", "item");
+  const info = el("div", "item-info");
+  const name = el("strong");
+  info.append(name, el("div", "small muted", project.description));
+  const button = el("button", "buy");
+  button.onclick = () => {
+    if (!study(state, project.id)) return;
+    save("auto");
+    render();
+  };
+  row.append(info, button);
+  $("research").append(row);
+  return { project, name, button };
+});
+
+function renderReform(): void {
+  const gain = reward(state);
+  const target = threshold * (gain + 1) ** 2;
+  $("reward").textContent = gain ? ` (+${gain})` : "";
+  $("reform-goal").textContent = `이번 회차 누적 ${formatNumber(state.totalProduced)}건 · ${gain + 1}점까지 ${formatNumber(Math.ceil(target - state.totalProduced))}건 남음 (목표 ${formatNumber(target)}건)`;
+  reformButton.disabled = !gain || !savingEnabled;
+  reformButton.textContent = gain ? `조직 개편 · 연구점 +${gain}` : `누적 ${formatNumber(threshold)}건부터 개편 가능`;
+  $("research-title").textContent = `영구 연구 · 잔여 ${state.credits}점 · 개편 ${state.reforms}회`;
+  for (const { project, name, button } of projects) {
+    const level = state.research[project.id] ?? 0;
+    name.textContent = `${project.name} · ${level}단계`;
+    button.textContent = `연구 ${level + 1}점`;
+    button.disabled = state.credits <= level;
+  }
+}
+
+reformButton.onclick = () => {
+  if (!savingEnabled || !reward(state)) return;
+  if (!window.confirm(`${$("rules").textContent}\n연구점 ${reward(state)}점을 받고 개편하시겠습니까?`)) return;
+  const now = Date.now();
+  const next = reform(state, content, now);
+  if (!next) return;
+  if (!saveGame(storage, next, now)) {
+    pushSystemMessage("저장에 실패해 조직 개편을 취소했습니다.", "warn");
+    return;
+  }
+  state = next;
+  lastTickAt = now;
+  $("last-saved").textContent = formatDateTime(now);
+  clearRoundView();
+  pushSystemMessage("조직 개편 완료. 새 회차를 시작합니다.", "notice");
+  render();
+};
 
 // ---------- 통계 ----------
 
@@ -546,11 +687,11 @@ function renderStats(): void {
   const discoveredCount = Object.keys(state.discovered).length;
   const rows: [string, string][] = [
     [`보유 ${config.resource.name}`, `${formatNumber(state.resource)}${unit}`],
-    [`누적 생산 ${config.resource.name}`, `${formatNumber(state.totalProduced)}${unit}`],
+    [`이번 회차 생산 ${config.resource.name}`, `${formatNumber(state.totalProduced)}${unit}`],
     ["초당 생산량", `${formatNumber(getProductionPerSecond(state, content), true)}${unit}`],
     ["직접 작성 횟수", `${formatNumber(state.clicks)}회`],
     ["플레이 시간", formatDuration(state.playTimeSeconds)],
-    ["편철된 문서", `${formatNumber(state.documentsIssued)}부`],
+    ["이번 회차 편철", `${formatNumber(state.documentsIssued)}부`],
     ["발견한 문서 종류", `${discoveredCount} / ${content.documents.length}종`],
     ["문서고 보너스", `+${Math.round((getArchiveMultiplier(state, content) - 1) * 100)}%`],
   ];
@@ -597,22 +738,29 @@ $("reset-button").addEventListener("click", () => {
   }
   lastTickAt = Date.now();
   state = createInitialState(content, lastTickAt);
-  selectedDocumentId = null;
-  archiveDirty = true;
-  renderedUpgradeKey = "";
   $("last-saved").textContent = "없음";
-  feed.replaceChildren();
-  tickerQueue.length = 0;
-  showNextTicker();
+  clearRoundView();
   pushSystemMessage("진행 상황이 초기화되었습니다. 새 담당관으로 배정되었습니다.");
   save("auto");
   render();
 });
 
+function clearRoundView(): void {
+  selectedDocumentId = null;
+  archiveDirty = true;
+  renderedUpgradeKey = null;
+  notices.length = 0;
+  showNotice();
+  feed.replaceChildren();
+  tickerQueue.length = 0;
+  showNextTicker();
+}
+
 let suspended = false;
 function suspend(): void {
   if (suspended) return;
   advance();
+  window.clearTimeout(dismissTimer);
   save("exit");
   suspended = true;
 }
@@ -630,6 +778,7 @@ document.addEventListener("visibilitychange", () => document.hidden ? suspend() 
 // ---------- 시작 ----------
 
 function render(): void {
+  renderReform();
   renderClearance();
   renderWorkArea();
   renderStatusBoard();
