@@ -70,7 +70,7 @@
           <button type="button" role="tab" data-tab="board" hidden>현황</button>
           <button type="button" role="tab" data-tab="log" hidden>로그</button>
         </nav>
-        <div class="pages" id="workspace">
+        <div class="pane scroll-pane" id="workspace" tabindex="0" aria-label="선택한 업무">
 
           <div class="tab-panel" data-panel="facilities">
             <ul id="facility-list" class="item-list"></ul>
@@ -83,23 +83,6 @@
             <p id="upgrade-empty" class="muted small">현재 승인 가능한 개선안이 없습니다.</p>
             <h3 class="small muted">시행 중인 개선안</h3>
             <ul id="upgrade-owned" class="owned-list small"></ul>
-          </div>
-
-          <div class="tab-panel" data-panel="archive" hidden>
-            <div class="archive-toolbar" id="archive-toolbar">
-              <label class="small">
-                분류
-                <select id="archive-filter"></select>
-              </label>
-              <span class="small muted" id="archive-summary"></span>
-            </div>
-            <div class="archive">
-              <button id="back-list" hidden>‹ 문서 목록</button>
-              <ul id="archive-list" class="archive-list"></ul>
-              <article id="archive-detail" class="archive-detail">
-                <p class="muted">목록에서 문서를 선택하십시오.</p>
-              </article>
-            </div>
           </div>
 
           <div class="tab-panel" data-panel="clearance" hidden>
@@ -145,21 +128,39 @@
             </div>
           </div>
         </div>
+        <div class="pane" id="archive-pages" data-panel="archive" hidden>
+          <div class="tab-panel">
+            <div class="archive-toolbar" id="archive-toolbar">
+              <label class="small">
+                분류
+                <select id="archive-filter"></select>
+              </label>
+              <span class="small muted" id="archive-summary"></span>
+            </div>
+            <div class="archive">
+              <button id="back-list" hidden>‹ 문서 목록</button>
+              <ul id="archive-list" class="archive-list"></ul>
+              <article id="archive-detail" class="archive-detail">
+                <p class="muted">목록에서 문서를 선택하십시오.</p>
+              </article>
+            </div>
+          </div>
+        </div>
       </section>
       <aside id="activity">
         <section class="board" data-panel="board">
           <h2>업무 현황</h2>
-          <div class="pages" id="summary"><ul id="status-board" class="status-board"></ul></div>
+          <div class="pane scroll-pane" id="summary" tabindex="0" aria-label="업무 현황"><ul id="status-board" class="status-board"></ul></div>
         </section>
         <section class="log" data-panel="log">
           <h2>업무 로그</h2>
-          <div class="pages" id="history"><ol id="feed" class="feed" aria-live="polite"></ol></div>
+          <div class="pane scroll-pane" id="history" tabindex="0" aria-label="업무 로그"><ol id="feed" class="feed" aria-live="polite"></ol></div>
         </section>
       </aside>
     </main>
 
     <dialog id="handover" aria-labelledby="report-title">
-      <div class="pages" id="report">
+      <div class="pane scroll-pane" id="report" tabindex="0" aria-label="업무 인계 보고서">
         <div class="small muted">ARC ／ 기록처리과　·　내부 회람</div>
         <h2 id="report-title">업무 인계 보고서</h2>
         <dl id="report-stats" class="stats"></dl>
