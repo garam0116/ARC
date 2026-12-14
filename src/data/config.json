@@ -11,7 +11,6 @@
   "archiveBonusPerDocument": 0.01,
   "autosaveIntervalMs": 10000,
   "tickIntervalMs": 100,
-  "maxTickSeconds": 3600,
   "feedLimit": 30,
   "tickerQueueLimit": 6,
   "tickerSpeedPxPerSecond": 70,
